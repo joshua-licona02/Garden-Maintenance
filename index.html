@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#08100f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Homestead">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Homestead Planner</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="app-icon.svg">
+  <link rel="icon" href="app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <noscript><div class="fatal">JavaScript is required. Enable JavaScript, then reopen this file.</div></noscript>
+
+  <section id="onboarding" class="onboarding" aria-labelledby="onboarding-title">
+    <div class="onboarding-dialog">
+      <div class="onboarding-header">
+        <div>
+          <p class="eyebrow">GUIDED HOMESTEAD SETUP</p>
+          <h2 id="onboarding-title">Let’s build your plan</h2>
+          <p id="onboarding-step-label">Step 1 of 5 · Location</p>
+        </div>
+        <button id="btn-onboarding-skip" class="text-button" type="button">Enter details manually</button>
+      </div>
+      <div class="onboarding-progress" aria-hidden="true"><span id="onboarding-progress-bar"></span></div>
+
+      <div class="onboarding-body">
+        <section class="onboarding-step active" data-onboarding-step="0">
+          <span class="question-number">01</span>
+          <p class="eyebrow">LOCATION</p>
+          <h3>Where is your property?</h3>
+          <p class="onboarding-copy">Your ZIP sets the hardiness zone, and your address pins the map so the planner can find your real trees. Frost dates are calculated from the last 10 years of weather recorded at your location.</p>
+          <label>Property address <small>(optional, enables the map and tree scan)</small><input id="onboarding-address" autocomplete="street-address" placeholder="Street, city, state"></label>
+          <label>ZIP code<input id="onboarding-zip" inputmode="numeric" maxlength="5" placeholder="5-digit ZIP" autocomplete="postal-code"></label>
+          <button id="btn-onboarding-lookup" class="button primary" type="button">Look up my location &amp; frost dates</button>
+          <div id="onboarding-location-status" class="onboarding-note" role="status" aria-live="polite">Enter your ZIP and/or address, then look it up. The address is sent to OpenStreetMap&rsquo;s geocoder only when you press the button.</div>
+          <div id="onboarding-climate" class="onboarding-climate"></div>
+          <details id="onboarding-manual" class="onboarding-manual">
+            <summary>Enter or correct climate details manually</summary>
+            <div class="choice-grid two">
+              <label>Hardiness zone<input id="onboarding-zone" placeholder="e.g. 7b"></label>
+              <span></span>
+              <label>Last spring frost · 50%<input id="onboarding-lf50" type="date"></label>
+              <label>Last spring frost · 10%<input id="onboarding-lf10" type="date"></label>
+              <label>First fall frost · 50%<input id="onboarding-ff50" type="date"></label>
+              <label>First fall frost · 10%<input id="onboarding-ff10" type="date"></label>
+            </div>
+          </details>
+        </section>
+
+        <section class="onboarding-step" data-onboarding-step="1" hidden>
+          <span class="question-number">02</span>
+          <p class="eyebrow">HOUSEHOLD</p>
+          <h3>Who are you growing for?</h3>
+          <p class="onboarding-copy">The planner uses household size to estimate annual crop demand and plant counts.</p>
+          <div class="choice-grid two">
+            <label>Adults<input id="onboarding-adults" type="number" min="0" max="30" placeholder="0"></label>
+            <label>Children<input id="onboarding-children" type="number" min="0" max="30" placeholder="0"></label>
+          </div>
+        </section>
+
+        <section class="onboarding-step" data-onboarding-step="2" hidden>
+          <span class="question-number">03</span>
+          <p class="eyebrow">GOAL &amp; SPACE</p>
+          <h3>How much food and space should we plan?</h3>
+          <p class="onboarding-copy">Tell us your real numbers. Beds are created to fill the planting area you enter; you can rename, resize and reposition them afterward.</p>
+          <div class="choice-grid two">
+            <label>Share of vegetables to grow
+              <select id="onboarding-target-share">
+                <option value="25">25% · Supplement groceries</option>
+                <option value="50" selected>50% · Meaningful harvest</option>
+                <option value="75">75% · Large garden</option>
+                <option value="100">100% · Maximum target</option>
+              </select>
+            </label>
+            <label>Planting area · ft²<input id="onboarding-garden-area" type="number" min="16" step="1" placeholder="e.g. 320"></label>
+            <label>Typical sunlight
+              <select id="onboarding-sun"><option>Full sun</option><option>Part sun</option><option>Mostly shade</option></select>
+            </label>
+            <span class="hint">A 4 × 8 ft bed is 32 ft². This sets bed space; the Layout tab&rsquo;s shade simulation then refines the sunlight for each bed.</span>
+          </div>
+        </section>
+
+        <section class="onboarding-step" data-onboarding-step="3" hidden>
+          <span class="question-number">04</span>
+          <p class="eyebrow">CROPS</p>
+          <h3>What would you like to grow?</h3>
+          <p class="onboarding-copy">Start with a suggested collection or choose individual crops. These choices drive plant counts, bed space, and the calendar.</p>
+          <div class="profile-grid">
+            <button type="button" data-crop-profile="easy"><strong>Easy starters</strong><span>Productive, approachable crops</span></button>
+            <button type="button" data-crop-profile="salad"><strong>Fresh kitchen</strong><span>Salad and summer favorites</span></button>
+            <button type="button" data-crop-profile="staples"><strong>Pantry staples</strong><span>Storage and preserving crops</span></button>
+            <button type="button" data-crop-profile="all"><strong>Grow everything</strong><span>Select every crop in the catalog</span></button>
+          </div>
+          <div id="onboarding-crops" class="onboarding-crops"></div>
+        </section>
+
+        <section class="onboarding-step" data-onboarding-step="4" hidden>
+          <span class="question-number">05</span>
+          <p class="eyebrow">LIVESTOCK &amp; REVIEW</p>
+          <h3>Would you like to include laying hens?</h3>
+          <div class="choice-grid two">
+            <label>Include hens?
+              <select id="onboarding-hens">
+                <option value="yes">Yes, include a flock</option>
+                <option value="no" selected>No hens for now</option>
+              </select>
+            </label>
+            <label>Eggs wanted each week<input id="onboarding-eggs" type="number" min="0" placeholder="e.g. 24"></label>
+            <label>Where are you starting?
+              <select id="onboarding-bird-stage"><option value="hens">I already have laying hens</option><option value="pullets">I&rsquo;m buying started pullets</option><option value="chicks">I&rsquo;m buying chicks</option></select>
+            </label>
+            <label>Birds you have or plan to get <small>(blank = sized from eggs wanted)</small><input id="onboarding-birds" type="number" min="0" max="500" placeholder="auto"></label>
+          </div>
+          <div id="onboarding-review" class="onboarding-review"></div>
+          <button id="btn-onboarding-build" class="button primary onboarding-build" type="button">Build my homestead plan</button>
+        </section>
+      </div>
+
+      <div class="onboarding-footer">
+        <button id="btn-onboarding-back" class="button secondary" type="button">Back</button>
+        <span>All answers remain editable after setup.</span>
+        <button id="btn-onboarding-next" class="button primary" type="button">Continue</button>
+      </div>
+    </div>
+  </section>
+
+  <header class="topbar">
+    <div><p class="eyebrow">LOCAL-FIRST PLANNING WORKSPACE</p><h1>Homestead Planner</h1></div>
+    <div class="top-actions">
+      <span id="save-status" class="status-pill">Local draft</span>
+      <button id="btn-guided-setup" class="button primary" type="button">Guided setup</button>
+      <button id="btn-export-plan" class="button secondary" type="button">Export plan</button>
+      <label class="button secondary file-label">Import plan<input id="input-import-plan" type="file" accept="application/json,.json"></label>
+      <button id="btn-reset" class="button danger" type="button">Reset</button>
+    </div>
+  </header>
+
+  <div id="global-message" class="global-message" role="status" aria-live="polite" hidden></div>
+
+  <nav class="app-tabs" aria-label="Application views">
+    <button class="app-tab" type="button" data-app-tab="dashboard" aria-selected="false"><span>⌂</span> Dashboard</button>
+    <button class="app-tab" type="button" data-app-tab="crops" aria-selected="false"><span>☘</span> Crops & beds</button>
+    <button class="app-tab" type="button" data-app-tab="guide" aria-selected="false"><span>◎</span> Garden guide</button>
+    <button class="app-tab" type="button" data-app-tab="calendar" aria-selected="false"><span>▦</span> Calendar</button>
+    <button class="app-tab" type="button" data-app-tab="layout" aria-selected="false"><span>◇</span> Layout</button>
+    <button class="app-tab" type="button" data-app-tab="activity" aria-selected="false"><span>☰</span> Activity</button>
+    <button class="app-tab active" type="button" data-app-tab="setup" aria-selected="true"><span>⚙</span> Setup</button>
+  </nav>
+
+  <main class="app-shell tab-panel active view-setup" data-app-panel="plan">
+    <aside class="setup-panel" data-plan-view="setup" aria-label="Plan inputs">
+      <nav class="section-nav" aria-label="Planner sections">
+        <button type="button" data-scroll="location-card">1 Location</button>
+        <button type="button" data-scroll="household-card">2 Household</button>
+        <button type="button" data-scroll="land-card">3 Land</button>
+        <button type="button" data-scroll="crops-card">4 Crops</button>
+        <button type="button" data-scroll="beds-card">5 Beds</button>
+        <button type="button" data-scroll="flock-card">6 Hens</button>
+      </nav>
+
+      <section id="location-card" class="input-card">
+        <div class="card-heading"><div><span class="step">01</span><h2>Location & climate</h2></div><span id="location-badge" class="mini-badge">Not set</span></div>
+        <label>Property address<input id="property-address" autocomplete="street-address" placeholder="Street, city, state, ZIP"></label>
+        <button id="btn-address-lookup" class="button primary full" type="button">Find address & center property map</button>
+        <p class="hint">The address is sent to OpenStreetMap’s geocoder only when you select this button. It is then stored locally with your plan and included in plan exports.</p>
+        <div class="field-grid two">
+          <label>ZIP code<input id="zip" inputmode="numeric" maxlength="5" placeholder="5-digit ZIP"></label>
+          <label>Hardiness zone<input id="zone" placeholder="e.g. 7b"></label>
+        </div>
+        <div class="online-location-actions">
+          <button id="btn-online-lookup" class="button primary" type="button">Look up ZIP online</button>
+          <button id="btn-device-location" class="button secondary" type="button">Use my location</button>
+        </div>
+        <p id="online-status" class="network-status" role="status" aria-live="polite">Online lookup uses public location, hardiness-zone, and weather services when available.</p>
+        <div id="climate-live-panel" class="climate-live-panel" hidden></div>
+        <div id="climate-recommendations" class="climate-recommendations" hidden></div>
+        <button id="btn-apply-recommendations" class="button secondary full" type="button" hidden>Use recommended crops</button>
+        <p id="station-note" class="hint">Enter a ZIP or address and use the lookups above; frost dates are calculated from local weather history.</p>
+        <div class="field-grid two">
+          <label>Last frost · 50%<input id="last-frost-50" type="date"></label>
+          <label>Last frost · 10%<input id="last-frost-10" type="date"></label>
+          <label>First frost · 50%<input id="first-frost-50" type="date"></label>
+          <label>First frost · 10%<input id="first-frost-10" type="date"></label>
+        </div>
+        <label class="check"><input id="dates-overridden" type="checkbox"> Mark dates as manually overridden</label>
+      </section>
+
+      <section id="household-card" class="input-card">
+        <div class="card-heading"><div><span class="step">02</span><h2>Household goal</h2></div></div>
+        <div class="field-grid two">
+          <label>Adults<input id="adults" type="number" min="0" max="30" placeholder="0"></label>
+          <label>Children<input id="children" type="number" min="0" max="30" placeholder="0"></label>
+        </div>
+        <label>Vegetables to grow <output id="target-share-output">50%</output><input id="target-share" type="range" min="5" max="100" step="5" value="50"></label>
+        <label>Planning year<input id="planning-year" type="number" min="2020" max="2100"></label>
+      </section>
+
+      <section id="land-card" class="input-card">
+        <div class="card-heading"><div><span class="step">03</span><h2>Land & capacity</h2></div></div>
+        <div class="field-grid two">
+          <label>Buildable area · ft²<input id="buildable-area" type="number" min="0" placeholder="ft²"></label>
+          <label>Garden allocation · ft²<input id="garden-area" type="number" min="0" placeholder="ft²"></label>
+        </div>
+        <label>Sun exposure<select id="sun-exposure"><option>Full sun</option><option>Part sun</option><option>Mostly shade</option></select></label>
+      </section>
+
+      <section id="crops-card" class="input-card">
+        <div class="card-heading"><div><span class="step">04</span><h2>Crop preferences</h2></div><span id="crop-count" class="mini-badge">0 selected</span></div>
+        <div class="crop-tools"><input id="crop-search" type="search" placeholder="Filter crops"><button id="btn-select-none" class="text-button" type="button">Clear</button></div>
+        <div id="crop-picker" class="crop-picker"></div>
+      </section>
+
+      <section id="beds-card" class="input-card">
+        <div class="card-heading"><div><span class="step">05</span><h2>Garden beds</h2></div><button id="btn-add-bed" class="button compact" type="button">+ Bed</button></div>
+        <div id="bed-editor" class="bed-editor"></div>
+      </section>
+
+      <section id="flock-card" class="input-card">
+        <div class="card-heading"><div><span class="step">06</span><h2>Laying hens</h2></div></div>
+        <label class="check"><input id="include-hens" type="checkbox"> Include a laying flock</label>
+        <div id="flock-fields" class="field-grid two">
+          <label>Bird starting point
+            <select id="bird-stage">
+              <option value="chicks">Buying chicks</option>
+              <option value="pullets">Buying started pullets</option>
+              <option value="hens">Already have laying hens</option>
+            </select>
+          </label>
+          <label>Birds you have or plan to buy<input id="current-birds" type="number" min="0" max="500"></label>
+          <label>Current age · weeks<input id="bird-age-weeks" type="number" min="0" max="520" step="1"></label>
+          <label>Eggs wanted / week<input id="eggs-wanted" type="number" min="0"></label>
+          <label>Eggs / hen / week<input id="eggs-per-hen" type="number" min="0.5" max="7" step="0.1" value="4.5"></label>
+          <label>Coop ft² / bird<input id="coop-per-bird" type="number" min="1" step="0.5" value="4"></label>
+          <label>Run ft² / bird<input id="run-per-bird" type="number" min="1" step="0.5" value="10"></label>
+        </div>
+        <div class="garden-flock-options">
+          <label class="check"><input id="integrate-garden-flock" type="checkbox"> Let the flock work selected garden beds between crops</label>
+          <div id="garden-flock-fields" class="field-grid two" hidden>
+            <label>Days chickens visit each bed<input id="garden-visit-days" type="number" min="1" max="45" value="14"></label>
+            <label>Raw-manure harvest interval · days<input id="manure-rest-days" type="number" min="90" max="365" value="120"></label>
+          </div>
+          <p class="hint">The generated timeline keeps chickens out of active crops, schedules them after harvest, and applies an editable food-safety interval before the next food harvest.</p>
+        </div>
+      </section>
+
+      <button id="btn-generate" class="button primary generate" type="button">Generate plan</button>
+      <p class="disclaimer">Planning estimates only. Validate crop guidance with a local cooperative extension office and check local poultry ordinances before building.</p>
+    </aside>
+
+    <section id="setup-prompt" class="panel setup-prompt" hidden>
+      <p class="eyebrow">NO PLAN YET</p>
+      <h2>Tell us about your homestead</h2>
+      <p>This view fills in from your own information: location, household, planting space and crops. Nothing here is sample data.</p>
+      <button id="btn-setup-prompt" class="button primary" type="button">Start guided setup</button>
+    </section>
+
+    <section id="plan-workspace" class="workspace" aria-label="Plan results" hidden>
+      <div class="plan-view-stack" data-plan-view="dashboard" hidden>
+      <section class="hero-panel">
+        <div><p class="eyebrow">PLAN READINESS</p><h2 id="plan-title">Your homestead plan</h2><p id="plan-subtitle">Adjust the inputs, then generate a transparent, editable plan.</p></div>
+        <div id="readiness-ring" class="readiness-ring"><strong>—</strong><span>ready</span></div>
+      </section>
+
+      <section id="kpi-grid" class="kpi-grid kpi-grid-wide"></section>
+
+      <section class="chart-grid">
+        <article class="panel chart-panel">
+          <div class="panel-heading"><div><p class="eyebrow">CAPACITY</p><h3>Garden area by crop</h3><p>Square feet each crop needs, colored by plant family.</p></div></div>
+          <div class="chart-wrap"><canvas id="area-chart" aria-label="Garden area by crop chart"></canvas><div id="area-chart-fallback" class="chart-fallback"></div></div>
+        </article>
+        <article class="panel chart-panel">
+          <div class="panel-heading"><div><p class="eyebrow">SEASON</p><h3>Sowing &amp; harvest by month</h3><p>When work starts and when food comes in.</p></div></div>
+          <div class="chart-wrap"><canvas id="calendar-chart" aria-label="Sowing and harvest by month chart"></canvas><div id="calendar-chart-fallback" class="chart-fallback"></div></div>
+        </article>
+        <article class="panel chart-panel">
+          <div class="panel-heading"><div><p class="eyebrow">HARVEST MIX</p><h3>Projected yield by family</h3><p>Pounds of food, grouped so rotation and diversity are easy to see.</p></div></div>
+          <div class="chart-wrap short"><canvas id="family-chart" aria-label="Yield by plant family chart"></canvas><div id="family-chart-fallback" class="chart-fallback"></div></div>
+        </article>
+        <article class="panel chart-panel">
+          <div class="panel-heading"><div><p class="eyebrow">BEDS</p><h3>Bed fill &amp; direct sun</h3><p>Planted area against bed size, with simulated growing-season sun hours.</p></div></div>
+          <div class="chart-wrap short"><canvas id="bed-chart" aria-label="Bed fill and sun hours chart"></canvas><div id="bed-chart-fallback" class="chart-fallback"></div></div>
+        </article>
+      </section>
+
+      <section class="dash-row">
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">UP NEXT</p><h3>Next garden tasks</h3><p>Closest sowing, transplanting and harvest dates.</p></div></div><div id="dash-upnext" class="upnext"></div></article>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">SUN &amp; SHADE</p><h3>Shade watch</h3><p>Beds ranked by simulated sun.</p></div><button class="button secondary compact" type="button" data-goto-tab="layout">Open studio</button></div><div id="dash-sun" class="dash-sun"></div></article>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">ATTENTION</p><h3>Top findings</h3><p>What to look at first.</p></div><button class="button secondary compact" type="button" data-goto-tab="calendar">All findings</button></div><div id="dash-findings" class="dash-findings"></div></article>
+      </section>
+      </div>
+
+      <div class="plan-view-stack" data-plan-view="crops" hidden>
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">ACTION PLAN</p><h3>Crop quantity & space</h3><p>Counts use household demand, target share, estimated yield, and plant spacing.</p></div><button class="button secondary compact" type="button" data-export="crop-plan">Export CSV</button></div>
+        <div id="crop-plan-table" class="table-wrap"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">LAYOUT</p><h3>Bed assignments</h3><p>Assignments prioritize capacity and flag three-year family conflicts.</p></div><div><button id="btn-record-season" class="button compact" type="button">Record season</button> <button class="button secondary compact" type="button" data-export="bed-plan">Export CSV</button></div></div>
+        <div id="bed-plan-table" class="table-wrap"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">ACTUAL RESULTS</p><h3>Harvest log & yield recalculation</h3><p>Record harvested weight and plant count. Future quantity estimates use your observed yield per plant.</p></div><button class="button secondary compact" type="button" data-export="harvests">Export CSV</button></div>
+        <div class="harvest-entry-grid">
+          <label>Crop<select id="harvest-crop"></select></label>
+          <label>Garden bed<select id="harvest-bed"></select></label>
+          <label>Harvest date<input id="harvest-date" type="date"></label>
+          <label>Weight harvested · lb<input id="harvest-weight" type="number" min="0.01" step="0.1"></label>
+          <label>Plants harvested<input id="harvest-plants" type="number" min="1" step="1" value="1"></label>
+          <button id="btn-add-harvest" class="button primary" type="button">Add harvest</button>
+        </div>
+        <div id="harvest-summary" class="harvest-summary"></div>
+        <div id="harvest-table" class="table-wrap"></div>
+      </section>
+      </div>
+
+      <div class="plan-view-stack" data-plan-view="guide" hidden>
+      <section class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">PERSONALIZED DISCOVERY</p><h3>What should I grow?</h3><p>Explore crops using season, experience, sunlight, climate, available space, and your existing selections.</p></div>
+          <button id="btn-guide-refresh" class="button secondary compact" type="button">Refresh suggestions</button>
+        </div>
+        <div class="guide-filter-grid">
+          <label>Season
+            <select id="guide-season">
+              <option value="current">Current season</option>
+              <option value="spring">Spring</option>
+              <option value="summer">Summer</option>
+              <option value="fall">Fall</option>
+            </select>
+          </label>
+          <label>Experience
+            <select id="guide-skill">
+              <option value="beginner">Beginner-friendly</option>
+              <option value="all">Show all crops</option>
+            </select>
+          </label>
+          <label>Available light
+            <select id="guide-light">
+              <option value="auto">Use property setting</option>
+              <option value="full">Full sun</option>
+              <option value="part">Part sun</option>
+              <option value="shade">Shade</option>
+            </select>
+          </label>
+          <label>Search<input id="guide-search" type="search" placeholder="Crop or family"></label>
+        </div>
+        <div id="guide-weather-alert" class="guide-weather-alert"></div>
+        <div id="guide-discover-results" class="guide-card-grid"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">MULTIPLE GARDENS</p><h3>Garden spaces</h3><p>Organize raised beds, in-ground plots, containers, indoor areas, and balcony gardens separately.</p></div></div>
+        <div class="garden-space-entry">
+          <label>Garden name<input id="garden-space-name" placeholder="Example: Kitchen garden"></label>
+          <label>Garden type
+            <select id="garden-space-type">
+              <option value="raised-beds">Raised beds</option>
+              <option value="in-ground">In-ground plot</option>
+              <option value="containers">Containers</option>
+              <option value="balcony">Balcony</option>
+              <option value="indoor">Indoor growing</option>
+              <option value="greenhouse">Greenhouse</option>
+            </select>
+          </label>
+          <button id="btn-add-garden-space" class="button primary" type="button">Add garden</button>
+        </div>
+        <div id="garden-space-list" class="garden-space-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">SQUARE-FOOT PLANNER</p><h3>Bed spacing & compatibility</h3><p>Reviews approximate square-foot density, companion opportunities, same-family cautions, and bed capacity.</p></div><button class="button secondary compact" type="button" data-export="square-foot">Export CSV</button></div>
+        <div id="square-foot-plan" class="square-foot-plan"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">PLANT NEIGHBORS</p><h3>Companion & adjacency advice</h3><p>Compare useful planting combinations, physical-layout benefits, and cautions that deserve extra review.</p></div><button class="button secondary compact" type="button" data-export="companions">Export CSV</button></div>
+        <label class="guide-single-control">Choose a crop<select id="companion-crop"></select></label>
+        <div id="companion-advice" class="companion-advice"></div>
+        <p class="disclaimer">Companion planting evidence varies. Treat combinations as layout and monitoring ideas—not guaranteed pest control—and verify important decisions with current local extension guidance.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">SOIL FOLLOW-UP</p><h3>Post-harvest pH planning</h3><p>Store a starting soil pH, compare assigned crop preferences, and create a conservative post-harvest testing estimate.</p></div><button class="button secondary compact" type="button" data-export="soil-ph">Export CSV</button></div>
+        <div class="soil-ph-controls">
+          <label>Garden bed<select id="soil-ph-bed"></select></label>
+          <label>Current measured or estimated pH<input id="soil-ph-value" type="number" min="3.5" max="9.5" step="0.1"></label>
+          <button id="btn-save-soil-ph" class="button primary" type="button">Save starting pH</button>
+        </div>
+        <div id="soil-ph-report" class="soil-ph-report"></div>
+        <p class="disclaimer">A harvested crop does not provide enough information to calculate actual soil pH. The displayed end-of-season range is a screening estimate only; use a representative soil test before applying lime, sulfur, fertilizer, compost, or manure.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">BENEFICIAL FLOWERS</p><h3>Flowers for pollinators & pest management</h3><p>Add floral resources and evidence-aware companion options instead of relying on broad “natural pesticide” claims.</p></div><button class="button secondary compact" type="button" data-export="beneficial-flowers">Export CSV</button></div>
+        <div id="beneficial-flower-list" class="beneficial-flower-list"></div>
+        <p class="disclaimer">Flowers can support pollinators and predatory or parasitic insects, but they may also attract pests. Use diverse, simple flowers, avoid systemic insecticides on pollinator plants, identify pests before treatment, and keep something in bloom across the season.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">GROWING LIBRARY</p><h3>Step-by-step crop care</h3><p>Review light, soil, watering, feeding, timing, troubleshooting, harvest, and preservation guidance.</p></div></div>
+        <div class="care-controls">
+          <label>Crop<select id="care-crop"></select></label>
+          <label>Current issue
+            <select id="care-issue">
+              <option value="none">No issue selected</option>
+              <option value="yellowing">Yellowing leaves</option>
+              <option value="wilting">Wilting</option>
+              <option value="holes">Holes or chewing damage</option>
+              <option value="spots">Leaf spots</option>
+              <option value="poor-growth">Slow or weak growth</option>
+              <option value="poor-fruit">Flowers but little fruit</option>
+            </select>
+          </label>
+        </div>
+        <div id="care-guide" class="care-guide"></div>
+        <div class="plant-note-editor">
+          <label>My crop notes<textarea id="plant-note" rows="4" placeholder="Record varieties, observations, treatments, or lessons learned."></textarea></label>
+          <button id="btn-save-plant-note" class="button primary" type="button">Save note</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">TASKS & REMINDERS</p><h3>Seasonal care board</h3><p>Auto-generated sowing, protection, care, harvest, and preservation tasks remain local to this plan.</p></div><button class="button secondary compact" type="button" data-export="guide-tasks">Export CSV</button></div>
+        <div id="guide-task-summary" class="guide-task-summary"></div>
+        <div id="guide-task-list" class="guide-task-list"></div>
+      </section>
+
+      <section class="panel guide-audit-panel">
+        <div class="panel-heading"><div><p class="eyebrow">FEATURE AUDIT</p><h3>Integrated garden-planner workflow</h3><p>This implementation translates publicly described garden-planner capabilities into original local-first workflows.</p></div></div>
+        <div id="guide-feature-audit" class="guide-feature-audit"></div>
+      </section>
+      </div>
+
+      <div class="plan-view-stack" data-plan-view="calendar" hidden>
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">CALENDAR</p><h3>Sow, transplant & harvest</h3><p>Frost-tender crops use the safer 10% date; hardy crops use the 50% date.</p></div><button class="button secondary compact" type="button" data-export="calendar">Export CSV</button></div>
+        <div id="calendar-table" class="table-wrap"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">LIVESTOCK</p><h3>Layer flock sizing & life-stage advice</h3><p>Expected output and next actions change for chicks, pullets, and established hens.</p></div><button class="button secondary compact" type="button" data-export="flock">Export CSV</button></div>
+        <div id="flock-table" class="table-wrap"></div>
+        <div id="flock-advice" class="flock-advice"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">GARDEN + COOP</p><h3>Flock-to-bed working timeline</h3><p>Schedules supervised bed access after harvest and before the next food crop.</p></div><button class="button secondary compact" type="button" data-export="coop-timeline">Export CSV</button></div>
+        <div id="coop-timeline-table" class="table-wrap"></div>
+        <p class="disclaimer">Keep birds out of beds with active edible crops. Raw-manure intervals are conservative planning values, not a substitute for current local extension, food-safety, animal-health, or regulatory guidance.</p>
+      </section>
+
+      <section class="panel findings-panel">
+        <div class="panel-heading"><div><p class="eyebrow">DECISION SUPPORT</p><h3>Findings & next actions</h3><p>Prioritized issues surfaced from the current plan.</p></div><button class="button secondary compact" type="button" data-export="findings">Export CSV</button></div>
+        <div id="findings-list" class="findings-list"></div>
+      </section>
+      </div>
+    </section>
+
+  </main>
+
+  <main id="audit-page" class="audit-page tab-panel" data-app-panel="activity" hidden>
+    <section id="audit-panel" class="panel audit-page-card" aria-label="Audit and run log">
+      <div class="audit-page-heading">
+        <div>
+          <p class="eyebrow">RUN HISTORY</p>
+          <h2>Audit log</h2>
+          <p>Compact record of plan generation, warnings, imports, exports, and saved changes.</p>
+        </div>
+        <button id="btn-export-audit" class="button secondary compact" type="button">Export CSV</button>
+      </div>
+      <div id="audit-summary" class="audit-summary audit-page-summary"></div>
+      <ol id="audit-log" class="audit-log audit-page-log"></ol>
+    </section>
+  </main>
+
+  <main id="layout-panel" class="layout-page tab-panel" data-app-panel="layout" hidden>
+    <aside class="layout-toolbox panel" aria-label="Property layout tools">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">BIRD’S-EYE DESIGNER</p>
+          <h2>Property objects</h2>
+          <p>Add structures and plantings, then drag them into place.</p>
+        </div>
+      </div>
+      <label>Object type
+        <select id="layout-object-type">
+          <option value="garden-bed">Garden bed</option>
+          <option value="coop">Chicken coop</option>
+          <option value="run">Chicken run</option>
+          <option value="tree">Tree</option>
+          <option value="orchard">Orchard block</option>
+          <option value="flower-strip">Beneficial flower strip</option>
+          <option value="greenhouse">Greenhouse</option>
+          <option value="compost">Compost area</option>
+          <option value="house">House or building</option>
+          <option value="shed">Shed or barn</option>
+          <option value="water">Water source</option>
+          <option value="fence">Fence or boundary</option>
+        </select>
+      </label>
+      <button id="btn-layout-add" class="button primary full" type="button">Add object</button>
+      <button id="btn-layout-sync-beds" class="button secondary full" type="button">Sync plan garden beds</button>
+      <div class="scan-box">
+        <h3>Find my real trees &amp; buildings</h3>
+        <p class="hint">Pin your property first. This reads satellite imagery to outline tree crowns, and OpenStreetMap for buildings, then places them at their real positions so they shade your beds. Nothing is uploaded; only map tiles are requested. If your house isn&rsquo;t found, use <b>Trace building</b> on the map (three corner clicks).</p>
+        <label>Also scan around the property
+          <select id="scan-margin"><option value="0">Property only</option><option value="40" selected>+40 ft (close neighbors)</option><option value="80">+80 ft</option><option value="120">+120 ft (tall woods nearby)</option></select>
+        </label>
+        <label>Tree detection
+          <select id="scan-sensitivity"><option value="strict">Strict (dark, dense canopy only)</option><option value="normal" selected>Normal</option><option value="loose">Loose (also lighter foliage)</option></select>
+        </label>
+        <label>Tree height guess
+          <select id="scan-height"><option value="0" selected>Auto (from crown size)</option><option value="20">20 ft</option><option value="30">30 ft</option><option value="45">45 ft</option><option value="60">60 ft</option></select>
+        </label>
+        <button id="btn-scan" class="button primary full" type="button">Scan satellite &amp; map data</button>
+        <button id="btn-scan-clear" class="button secondary full" type="button">Remove scanned objects</button>
+        <p id="scan-status" class="network-status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="layout-property-fields">
+        <label>Site width · ft<input id="layout-property-width" type="number" min="20" max="2000" step="5"></label>
+        <label>Site depth · ft<input id="layout-property-height" type="number" min="20" max="2000" step="5"></label>
+      </div>
+      <button id="btn-layout-reset" class="button danger full" type="button">Rebuild layout from my plan</button>
+      <div class="layout-legend">
+        <h3>Legend</h3>
+        <div id="layout-legend"></div>
+      </div>
+      <p class="disclaimer">Concept layout only. Verify property lines, setbacks, utilities, drainage, sun, ordinances, and construction requirements before acting.</p>
+    </aside>
+
+    <section class="layout-workspace">
+      <section class="hero-panel layout-hero">
+        <div>
+          <p class="eyebrow">PROPERTY MAP</p>
+          <h2>Bird’s-eye homestead layout</h2>
+          <p>Drag objects across the grid. Select an object to edit its name, size, position, and rotation.</p>
+        </div>
+        <div id="layout-summary" class="layout-summary"></div>
+      </section>
+      <section class="panel sun-studio">
+        <div class="panel-heading">
+          <div><p class="eyebrow">SUN &amp; SHADOW STUDIO</p><h3>See how shadows move across your property</h3><p>Trees cast the shadows (buildings and fences are ignored unless you tick the box). Pick a date and scrub the day; beds show the direct-sun hours they actually receive.</p></div>
+          <div class="sun-toggles"><label class="check"><input id="sun-show-shadows" type="checkbox" checked> Show shadows</label><label class="check"><input id="sun-structures" type="checkbox"> Buildings &amp; fences also cast shadows</label></div>
+        </div>
+        <div class="sun-controls">
+          <label>Date<input id="sun-date" type="date"></label>
+          <div id="sun-presets" class="sun-presets" role="group" aria-label="Date presets">
+            <button class="button secondary compact" type="button" data-sun-preset="winter">Winter solstice</button>
+            <button class="button secondary compact" type="button" data-sun-preset="equinox">Equinox</button>
+            <button class="button secondary compact" type="button" data-sun-preset="summer">Summer solstice</button>
+            <button class="button secondary compact" type="button" data-sun-preset="today">Today</button>
+          </div>
+          <label class="sun-time">Solar time <output id="sun-time-out">12:00</output><input id="sun-hour" type="range" min="4" max="21" step="0.25" value="14"></label>
+          <button id="btn-sun-play" class="button primary compact" type="button">▶ Animate day</button>
+        </div>
+        <div class="shade-controls">
+          <div>
+            <span class="ctl-label">Shade map (average direct sun on the ground)</span>
+            <div id="shade-modes" class="seg" role="group" aria-label="Shade map period">
+              <button type="button" data-shade-mode="off">Off</button>
+              <button type="button" data-shade-mode="year">Whole year</button>
+              <button type="button" data-shade-mode="grow">Growing season</button>
+              <button type="button" data-shade-mode="summer">Summer</button>
+              <button type="button" data-shade-mode="winter">Winter</button>
+            </div>
+          </div>
+          <label class="sun-time">Tree growth <output id="tree-years-out">today</output><input id="tree-years" type="range" min="0" max="20" step="1" value="0"></label>
+          <div id="shade-legend" class="shade-legend"></div>
+        </div>
+        <div id="sun-readout" class="sun-readout"></div>
+      </section>
+      <section class="panel layout-canvas-panel">
+        <div class="layout-ruler"><span>North ↑</span><span id="layout-scale-label">Concept grid</span></div>
+        <div id="layout-canvas" class="layout-canvas" aria-label="Editable bird’s-eye property layout"></div>
+      </section>
+      <section class="panel year-panel" id="year-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">SEASONAL SHADE &amp; DECISIONS</p><h3>How shade changes through the year, and what to do about it</h3><p>Deciduous trees let most winter light through and block summer light; evergreens and buildings block it all year. Use the tree-growth slider above to see the same analysis years from now.</p></div>
+        </div>
+        <div id="year-summary" class="year-summary"></div>
+        <div class="year-grid">
+          <div><h4 class="year-h">Direct sun per bed, by month (hours/day)</h4><div id="year-heat" class="year-heat"></div></div>
+          <div><h4 class="year-h">Sun through the year</h4><div class="chart-wrap short"><canvas id="year-chart" aria-label="Direct sun hours per bed through the year"></canvas><div id="year-chart-fallback" class="chart-fallback"></div></div></div>
+        </div>
+        <div class="year-decisions">
+          <div><h4 class="year-h">Crop fit by bed</h4><div id="year-crops"></div></div>
+          <div><h4 class="year-h">Shade sources &amp; what removal or pruning would gain</h4><div id="year-impact"></div></div>
+          <div><h4 class="year-h">Best spots for new things</h4><div id="year-spots"></div></div>
+        </div>
+      </section>
+      <section class="panel property-map-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">ADDRESS MAP</p><h3>Overhead property reference</h3><p>Use the address lookup in Setup, then drag labeled markers to record approximate real-world positions.</p></div>
+          <button id="btn-map-sync" class="button secondary compact" type="button">Fit map to property</button>
+        </div>
+        <div id="property-map" class="property-map" aria-label="Address-centered overhead property map"></div>
+        <div id="property-map-status" class="map-status">Enter and find an address in Setup to center this map.</div>
+      </section>
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">SUN & SHADE</p><h3>Garden-bed shade review</h3><p>Simulated from object heights and your latitude: direct-sun hours per bed in winter, at the equinox and in summer, which objects shade each bed, and which crops fit.</p></div></div>
+        <div id="shade-report" class="shade-report"></div>
+      </section>
+    </section>
+
+    <aside class="layout-inspector panel" aria-label="Selected layout object">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">INSPECTOR</p>
+          <h2>Selected object</h2>
+          <p>Edit exact dimensions and placement.</p>
+        </div>
+      </div>
+      <div id="layout-inspector-content"></div>
+    </aside>
+  </main>
+
+  <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="js/00-core.js"></script>
+  <script src="js/01-dom.js"></script>
+  <script src="js/02-utils.js"></script>
+  <script src="js/03-data.js"></script>
+  <script src="js/04-climate.js"></script>
+  <script src="js/04-grow-guide.js"></script>
+  <script src="js/04-sun.js"></script>
+  <script src="js/04-trees.js"></script>
+  <script src="js/04-layout.js"></script>
+  <script src="js/05-model.js"></script>
+  <script src="js/06-analytics.js"></script>
+  <script src="js/07-charts.js"></script>
+  <script src="js/08-tables.js"></script>
+  <script src="js/09-views.js"></script>
+  <script src="js/10-storage.js"></script>
+  <script src="js/99-controller.js"></script>
+
+</body>
+</html>

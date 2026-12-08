@@ -1,0 +1,7 @@
+# Local tool state
+.checkpoints/
+.claude/
+Foundry/
+
+# Python
+__pycache__/

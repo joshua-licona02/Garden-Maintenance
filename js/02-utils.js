@@ -1,0 +1,21 @@
+(function (APP) {
+  'use strict';
+  var U = APP.utils = {};
+  U.num = function (value, fallback) { var n=Number(value);return Number.isFinite(n)?n:(fallback||0); };
+  U.clamp = function (n,min,max) { return Math.min(max,Math.max(min,n)); };
+  U.round = function (n,digits) { var p=Math.pow(10,digits||0);return Math.round((n+Number.EPSILON)*p)/p; };
+  U.escape = function (value) { return String(value===undefined?'':value).replace(/[&<>'"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c];}); };
+  U.slug = function (value) { return String(value).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); };
+  U.uid = function (prefix) { return (prefix||'id')+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7); };
+  U.parseDate = function (iso) { var parts=String(iso||'').split('-').map(Number);return parts.length===3?new Date(parts[0],parts[1]-1,parts[2],12):null; };
+  U.isoDate = function (date) { if(!date||isNaN(date.getTime()))return '';return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0'); };
+  U.addDays = function (iso,days) { var d=U.parseDate(iso);if(!d)return '';d.setDate(d.getDate()+Number(days||0));return U.isoDate(d); };
+  U.formatDate = function (iso) { var d=U.parseDate(iso);return d?d.toLocaleDateString(undefined,{month:'short',day:'numeric'}):'—'; };
+  U.monthName = function (index) { return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][index]||''; };
+  U.csv = function (rows) { return rows.map(function(row){return row.map(function(v){var s=String(v===undefined?'':v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}).join(',');}).join('\r\n'); };
+  U.sum = function (items,key) { return items.reduce(function(total,item){return total+U.num(typeof key==='function'?key(item):item[key]);},0); };
+  U.groupCount = function (items,keyFn) { return items.reduce(function(out,item){var k=keyFn(item);out[k]=(out[k]||0)+1;return out;},{}); };
+  U.deepCopy = function (value) { return JSON.parse(JSON.stringify(value)); };
+  U.debounce = function (fn,wait) { var t;return function(){var args=arguments,ctx=this;clearTimeout(t);t=setTimeout(function(){fn.apply(ctx,args);},wait);}; };
+  U.safeJson = function (text) { try{return {ok:true,value:JSON.parse(text)};}catch(err){return {ok:false,error:err.message};} };
+}(window.APP));

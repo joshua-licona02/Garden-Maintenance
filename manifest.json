@@ -1,0 +1,19 @@
+{
+  "name": "Homestead Planner",
+  "short_name": "Homestead",
+  "description": "A local-first garden, crop, flock, calendar, and property-layout planner.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08100f",
+  "theme_color": "#08100f",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
