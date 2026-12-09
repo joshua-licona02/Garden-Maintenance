@@ -681,6 +681,114 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
 .home-alerts { grid-template-columns: minmax(0, 1fr); min-width: 0; } .alert-card { min-width: 0; max-width: 100%; } .alert-card > * { min-width: 0; } .frost-strip { width: 100%; max-width: 100%; }
 .plan-view-stack, .workspace { min-width: 0; max-width: 100%; }
 
+/* ---------- Help sheet & guided tour ---------- */
+.help-tour { width: 100%; padding: 15px; border-radius: 18px; font-size: 16px; margin: 4px 0 14px; }
+.help-list { display: grid; gap: 8px; }
+.help-item { border-radius: 18px; border: 1px solid var(--border); background: var(--surface2); }
+.help-item summary { cursor: pointer; list-style: none; padding: 14px 16px; font-weight: 700; display: flex; justify-content: space-between; gap: 10px; }
+.help-item summary::-webkit-details-marker { display: none; }
+.help-item summary::after { content: "＋"; color: var(--green2); font-weight: 800; }
+.help-item[open] summary::after { content: "－"; }
+.help-item p { margin: 0; padding: 0 16px 16px; line-height: 1.55; color: var(--muted); font-size: 14.5px; }
+.help-foot { margin-top: 14px; } .help-foot .button { width: 100%; padding: 13px; border-radius: 16px; }
+.offer { text-align: center; padding: 6px 4px 8px; } .offer-ico { font-size: 52px; } .offer h2 { margin: 6px 0 4px; } .offer p { color: var(--muted); margin: 0 0 16px; }
+.offer .button { width: 100%; padding: 14px; border-radius: 16px; margin-top: 8px; }
+.tour-root { position: fixed; inset: 0; z-index: 4000; }
+.tour-root[hidden] { display: none; }
+.tour-block { position: fixed; inset: 0; }
+.tour-spot { position: fixed; border-radius: 20px; box-shadow: 0 0 0 9999px rgba(20,28,10,.66), 0 0 0 3px #fff inset; border: 3px solid #fff; pointer-events: none; transition: top .28s ease, left .28s ease, width .28s ease, height .28s ease; display: none; }
+.tour-card { position: fixed; left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 24px)); padding: 18px 20px 16px; border-radius: 24px; background: var(--surface); color: var(--text); box-shadow: 0 24px 60px rgba(0,0,0,.4); }
+.tour-card.center { top: 50%; bottom: auto; transform: translate(-50%, -50%); }
+.tour-card.dock { left: 50%; transform: translateX(-50%); }
+@media (min-width: 700px) { .tour-card:not(.center) { transform: none; } }
+.tour-count { margin: 0 0 4px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--green2); }
+.tour-card h3 { margin: 0 0 6px; font-size: 21px; letter-spacing: -.02em; } .tour-card p { margin: 0; line-height: 1.5; font-size: 15px; color: var(--muted); }
+.tour-card p#tour-body { color: var(--text); }
+.tour-dots { display: flex; gap: 5px; margin: 14px 0 12px; } .tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--surface3); } .tour-dots i.past { background: color-mix(in srgb, var(--green) 55%, var(--surface3)); } .tour-dots i.on { width: 20px; border-radius: 99px; background: var(--green); }
+.tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .tour-actions span { display: flex; gap: 8px; margin-left: auto; }
+.tour-actions .button { padding: 11px 20px; border-radius: 14px; font-weight: 750; }
+body.touring { overflow-x: hidden; }
+
+/* ---------- Scan preview & add-tree form ---------- */
+.scan-mask { image-rendering: pixelated; }
+.scan-legend { display: grid; gap: 5px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.scan-legend span { display: flex; align-items: center; gap: 8px; } .scan-legend small { display: block; margin-top: 4px; line-height: 1.4; }
+.scan-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.lg-green { background: rgba(52,211,153,.75); } .lg-orange { background: rgba(251,146,60,.85); } .lg-violet { background: rgba(167,139,250,.75); }
+.addtree-form { display: grid; gap: 12px; } .addtree-form label { display: block; font-weight: 700; color: var(--text); font-size: 14px; }
+.addtree-form input[type=number], .addtree-form select { width: 100%; margin-top: 6px; padding: 13px 14px; border-radius: 14px; font-size: 16px; }
+.addtree-form .check { display: flex; align-items: center; gap: 10px; font-weight: 600; } .addtree-form .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--green); }
+.addtree-form .button { padding: 14px; border-radius: 16px; font-size: 16px; }
+
+/* ---------- Layout page: side panels scroll on their own; studio controls in tidy rows ---------- */
+@media (min-width: 1000px) {
+  .layout-toolbox, .layout-inspector { top: 92px; max-height: calc(100dvh - 108px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--surface3) transparent; }
+}
+.scan-jump { margin-top: 10px; }
+.scan-inline { margin: 4px 0 14px; padding: 0; }
+.scan-inline > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 14px 16px; }
+.scan-inline > summary::-webkit-details-marker { display: none; }
+.scan-inline > summary::before { content: "▸"; color: var(--green2); font-size: 14px; transition: transform .15s; }
+.scan-inline[open] > summary::before { transform: rotate(90deg); }
+.scan-inline > summary strong { font-size: 15.5px; } .scan-inline > summary span { color: var(--muted); font-size: 13px; }
+.scan-inline > :not(summary) { margin-left: 16px; margin-right: 16px; } .scan-inline > :last-child { margin-bottom: 16px; }
+.scan-inline .hint { margin-top: 0; font-size: 13.5px; line-height: 1.5; }
+.scan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.scan-grid label { margin: 0 !important; font-size: 13px; font-weight: 700; } .scan-grid select { width: 100%; margin-top: 6px; }
+.scan-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .scan-actions .button { margin: 0 !important; width: auto; flex: 0 1 auto; padding: 11px 16px; border-radius: 14px; }
+@media (max-width: 760px) { .scan-grid { grid-template-columns: 1fr; } .scan-actions .button { flex: 1 1 100%; } }
+
+.sun-studio .sun-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "date presets presets" "time time play"; gap: 14px 16px; align-items: end; }
+.sun-studio .sun-controls > label:first-child { grid-area: date; }
+.sun-studio .sun-presets { grid-area: presets; display: flex; flex-wrap: wrap; gap: 8px; align-self: end; }
+.sun-studio .sun-presets .button { flex: 0 0 auto; white-space: nowrap; padding: 10px 14px; }
+.sun-studio .sun-controls > .sun-time { grid-area: time; }
+.sun-studio .sun-controls > #btn-sun-play { grid-area: play; white-space: nowrap; padding: 12px 18px; }
+@media (max-width: 640px) {
+  .sun-studio .sun-controls { grid-template-columns: 1fr; grid-template-areas: "date" "presets" "time" "play"; }
+  .sun-studio .sun-controls > #btn-sun-play { width: 100%; }
+}
+#property-map-panel, .sun-studio, .year-panel { scroll-margin-top: 96px; }
+.sun-readout { grid-template-columns: 132px minmax(0, 1fr) !important; } .sun-readout .sun-arc-wrap { grid-column: 1 / -1; } .sun-stat strong { white-space: nowrap; }
+
+/* ---------- Year panel: heat table and chart each get a full-width row ---------- */
+.year-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 22px !important; }
+.yh-scroll { overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+.yh { min-width: 640px; }
+.yh-row { grid-template-columns: 96px repeat(12, minmax(36px, 1fr)) 50px !important; gap: 4px !important; }
+.yh-row > span:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); padding-right: 6px; }
+.yh-row i { height: 38px !important; border-radius: 10px !important; }
+.yh-row i em { font-size: 12.5px !important; letter-spacing: -.02em; }
+.yh-head b { font-size: 12px !important; }
+.year-grid .chart-wrap { height: 340px !important; }
+@media (max-width: 700px) { .year-grid .chart-wrap { height: 300px !important; } }
+.yh { min-width: 520px; }
+.yh-row { grid-template-columns: 78px repeat(12, minmax(27px, 1fr)) 42px !important; gap: 3px !important; }
+.yh-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.yh-row i { height: 34px !important; border-radius: 8px !important; } .yh-row i em { font-size: 11.5px !important; letter-spacing: -.03em; } .yh-row b.yh-avg { font-size: 12px; }
+
+/* ---------- Fix-scan brush panel ---------- */
+.map-wrap { position: relative; }
+.brush-panel { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 700; width: min(440px, calc(100% - 24px)); padding: 12px 14px; border-radius: 20px; background: color-mix(in srgb, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 14px 34px rgba(0,0,0,.35); border: 1px solid var(--border); display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: center; }
+.brush-panel[hidden] { display: none; }
+.bp-modes { display: flex; gap: 6px; } .bp-btn { flex: 1; padding: 10px 8px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface2); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 750; cursor: pointer; }
+.bp-btn.on[data-brush-mode="tree"] { background: var(--accent); color: var(--on-accent); border-color: transparent; } .bp-btn.on[data-brush-mode="notree"] { background: #e0553f; color: #fff; border-color: transparent; }
+.bp-done { padding: 10px 16px; border-radius: 14px; border: 0; background: var(--text); color: var(--bg); font: inherit; font-weight: 800; cursor: pointer; }
+.bp-sizes { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); } .bp-size { min-width: 36px; padding: 6px 8px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; } .bp-size.on { background: var(--green); color: #fff; border-color: transparent; }
+.bp-hint { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.scan-learn-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-weight: 650; } .scan-learn-row input { width: 18px; height: 18px; accent-color: var(--green); }
+.scan-teach { margin: 6px 0 0 !important; } .scan-teach .text-button { margin-left: 6px; }
+
+/* ---------- Collapsible sections ---------- */
+.foldable-head { cursor: pointer; align-items: center; }
+.fold-btn { flex: none; width: 34px; height: 34px; margin-left: auto; border-radius: 50%; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); display: inline-grid; place-items: center; cursor: pointer; padding: 0; }
+.fold-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; transition: transform .2s ease; }
+.fold-btn:hover { color: var(--text); }
+.collapsed > .fold-btn svg, .collapsed > .panel-heading > .fold-btn svg, .collapsed > .card-heading > .fold-btn svg { transform: rotate(-90deg); }
+.panel.collapsed > :not(.panel-heading):not(.card-heading), .input-card.collapsed > :not(.panel-heading):not(.card-heading) { display: none !important; }
+.panel.collapsed > .panel-heading, .input-card.collapsed > .card-heading { margin-bottom: 0; }
+details[data-fold] > summary { cursor: pointer; }
+
 </style>
 </head>
 <body>
@@ -802,6 +910,7 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
   <header class="appbar">
     <div class="appbar-main"><p id="appbar-sub" class="appbar-sub">Your homestead</p><h1 id="appbar-title">Home</h1></div>
     <div class="appbar-actions">
+      <button id="btn-help" class="icon-btn" type="button" aria-label="Help and guided tour" title="Help and guided tour"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 1.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.1" fill="currentColor"/></svg></button>
       <button id="btn-theme" class="icon-btn" type="button" aria-label="Switch between light and dark mode" title="Light / dark mode">
         <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 21.2 15a.6.6 0 0 0-.7-.8z"/></svg>
         <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
@@ -1189,22 +1298,7 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
       </label>
       <button id="btn-layout-add" class="button primary full" type="button">Add object</button>
       <button id="btn-layout-sync-beds" class="button secondary full" type="button">Sync plan garden beds</button>
-      <div class="scan-box">
-        <h3>Find my real trees &amp; buildings</h3>
-        <p class="hint">Pin your property first. This reads satellite imagery to outline tree crowns, and OpenStreetMap for buildings, then places them at their real positions so they shade your beds. Nothing is uploaded; only map tiles are requested. If your house isn&rsquo;t found, use <b>Trace building</b> on the map (three corner clicks).</p>
-        <label>Also scan around the property
-          <select id="scan-margin"><option value="0">Property only</option><option value="40" selected>+40 ft (close neighbors)</option><option value="80">+80 ft</option><option value="120">+120 ft (tall woods nearby)</option></select>
-        </label>
-        <label>Tree detection
-          <select id="scan-sensitivity"><option value="strict">Strict (dark, dense canopy only)</option><option value="normal" selected>Normal</option><option value="loose">Loose (also lighter foliage)</option></select>
-        </label>
-        <label>Tree height guess
-          <select id="scan-height"><option value="0" selected>Auto (from crown size)</option><option value="20">20 ft</option><option value="30">30 ft</option><option value="45">45 ft</option><option value="60">60 ft</option></select>
-        </label>
-        <button id="btn-scan" class="button primary full" type="button">Scan satellite &amp; map data</button>
-        <button id="btn-scan-clear" class="button secondary full" type="button">Remove scanned objects</button>
-        <p id="scan-status" class="network-status" role="status" aria-live="polite"></p>
-      </div>
+      <button class="button secondary full scan-jump" type="button" data-scroll="property-map-panel">🌳 Find my trees &amp; buildings ↓</button>
       <div class="layout-property-fields">
         <label>Site width · ft<input id="layout-property-width" type="number" min="20" max="2000" step="5"></label>
         <label>Site depth · ft<input id="layout-property-height" type="number" min="20" max="2000" step="5"></label>
@@ -1225,6 +1319,46 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
           <p>Drag objects across the grid. Select an object to edit its name, size, position, and rotation.</p>
         </div>
         <div id="layout-summary" class="layout-summary"></div>
+      </section>
+      <section id="property-map-panel" class="panel property-map-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">ADDRESS MAP</p><h3>Overhead property reference</h3><p>Use the address lookup in Setup, then drag labeled markers to record approximate real-world positions.</p></div>
+          <button id="btn-map-sync" class="button secondary compact" type="button">Fit map to property</button>
+        </div>
+              <details class="scan-box scan-inline" data-fold="scan">
+          <summary><strong>Find my real trees &amp; buildings</strong><span>scan satellite imagery and map data</span></summary>
+          <p class="hint">Pin your property first (Pin property on the map, or use your address in Plan setup). The scan reads satellite imagery to outline tree crowns and OpenStreetMap for buildings, then places them at their real positions so they shade your beds. Nothing is uploaded; only map tiles are requested. Missed one? Use <b>Add tree</b> on the map, or <b>Trace building</b> for your house.</p>
+          <div class="scan-grid">
+            <label>Also scan around the property
+              <select id="scan-margin"><option value="0">Property only</option><option value="40" selected>+40 ft (close neighbors)</option><option value="80">+80 ft</option><option value="120">+120 ft (tall woods nearby)</option><option value="180">+180 ft (far neighbors)</option><option value="250">+250 ft (very far, slower)</option></select>
+            </label>
+            <label>Tree detection
+              <select id="scan-sensitivity"><option value="strict">Strict (dark, dense canopy only)</option><option value="normal" selected>Normal</option><option value="loose">Loose (also lighter foliage)</option><option value="veryloose">Very loose (may count some lawn)</option></select>
+            </label>
+            <label>Tree height guess
+              <select id="scan-height"><option value="0" selected>Auto (from crown size)</option><option value="20">20 ft</option><option value="30">30 ft</option><option value="45">45 ft</option><option value="60">60 ft</option></select>
+            </label>
+          </div>
+          <div class="scan-actions">
+            <button id="btn-scan" class="button primary" type="button">Scan satellite &amp; map data</button>
+            <button id="btn-scan-mask" class="button secondary" type="button">Show what the scan saw</button>
+            <button id="btn-scan-clear" class="button secondary" type="button">Remove scanned objects</button>
+          </div>
+          <label class="check scan-learn-row"><input id="scan-learn" type="checkbox" checked> Learn from my corrections</label>
+        <p class="hint scan-teach"><span id="scan-teach-count">No corrections taught yet.</span> <button id="btn-scan-forget" class="text-button" type="button">Forget what I taught</button></p>
+        <p id="scan-status" class="network-status" role="status" aria-live="polite"></p>
+          <div id="scan-legend" class="scan-legend" hidden><span><i class="lg-green"></i>Counted as tree canopy</span><span><i class="lg-orange"></i>Dark, not counted (evergreen? shadow?)</span><span><i class="lg-violet"></i>Green but smooth or bright (lawn? young leaves?)</span><small>Missing a tree? Pick <b>Add tree</b> on the map, or re-scan with a looser setting or wider margin.</small></div>
+        </details>
+        <div class="map-wrap">
+          <div id="property-map" class="property-map" aria-label="Address-centered overhead property map"></div>
+          <div id="brush-panel" class="brush-panel" hidden role="group" aria-label="Fix the scan">
+            <div class="bp-modes"><button type="button" class="bp-btn on" data-brush-mode="tree">✓ These are trees</button><button type="button" class="bp-btn" data-brush-mode="notree">✗ Not trees</button></div>
+            <div class="bp-sizes"><span>Brush</span><button type="button" class="bp-size" data-brush-size="12">S</button><button type="button" class="bp-size on" data-brush-size="25">M</button><button type="button" class="bp-size" data-brush-size="45">L</button><button type="button" class="bp-size" data-brush-size="70">XL</button></div>
+            <button type="button" class="bp-done" data-brush-done>Done</button>
+            <p class="bp-hint">Tap the map where orange or violet areas are really trees (or green ones are not).</p>
+          </div>
+        </div>
+        <div id="property-map-status" class="map-status">Enter and find an address in Setup to center this map.</div>
       </section>
       <section class="panel sun-studio">
         <div class="panel-heading">
@@ -1277,14 +1411,6 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
           <div><h4 class="year-h">Best spots for new things</h4><div id="year-spots"></div></div>
         </div>
       </section>
-      <section class="panel property-map-panel">
-        <div class="panel-heading">
-          <div><p class="eyebrow">ADDRESS MAP</p><h3>Overhead property reference</h3><p>Use the address lookup in Setup, then drag labeled markers to record approximate real-world positions.</p></div>
-          <button id="btn-map-sync" class="button secondary compact" type="button">Fit map to property</button>
-        </div>
-        <div id="property-map" class="property-map" aria-label="Address-centered overhead property map"></div>
-        <div id="property-map-status" class="map-status">Enter and find an address in Setup to center this map.</div>
-      </section>
       <section class="panel">
         <div class="panel-heading"><div><p class="eyebrow">SUN & SHADE</p><h3>Garden-bed shade review</h3><p>Simulated from object heights and your latitude: direct-sun hours per bed in winter, at the equinox and in summer, which objects shade each bed, and which crops fit.</p></div></div>
         <div id="shade-report" class="shade-report"></div>
@@ -1312,10 +1438,28 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
     </section>
   </div>
 
+  <div id="tour-root" class="tour-root" hidden>
+    <div class="tour-block"></div>
+    <div id="tour-spot" class="tour-spot"></div>
+    <section id="tour-card" class="tour-card" role="dialog" aria-live="polite" aria-label="Guided tour">
+      <p id="tour-count" class="tour-count"></p>
+      <h3 id="tour-title"></h3>
+      <p id="tour-body"></p>
+      <div id="tour-dots" class="tour-dots"></div>
+      <div class="tour-actions">
+        <button id="tour-skip" type="button" class="text-button">Skip tour</button>
+        <span><button id="tour-back" type="button" class="button secondary">Back</button><button id="tour-next" type="button" class="button primary">Next</button></span>
+      </div>
+    </section>
+  </div>
+
   <div id="more-holder" hidden>
     <div id="more-content" class="more-content">
       <div class="sheet-head"><h2>Menu</h2><p><span id="save-status" class="status-pill">Local draft</span></p></div>
       <div class="more-list">
+        <button type="button" class="more-row" id="btn-more-help"><span class="mi">❓</span><span><strong>Help &amp; guided tour</strong><small>How to use the app, step by step</small></span></button>
+        <button type="button" class="more-row" data-fold-all="collapse"><span class="mi">🗂️</span><span><strong>Collapse all sections</strong><small>Fold every panel on this page to its title</small></span></button>
+        <button type="button" class="more-row" data-fold-all="expand"><span class="mi">📂</span><span><strong>Expand all sections</strong><small>Open every panel on this page</small></span></button>
         <button type="button" class="more-row" data-more-tab="setup"><span class="mi">⚙️</span><span><strong>Plan setup</strong><small>Location, household, land, crops, beds and hens</small></span></button>
         <button type="button" class="more-row" id="btn-guided-setup"><span class="mi">🧭</span><span><strong>Guided setup</strong><small>Walk through your answers again</small></span></button>
         <button type="button" class="more-row" data-more-tab="activity"><span class="mi">🧾</span><span><strong>Activity log</strong><small>Plan runs, warnings, imports and exports</small></span></button>
@@ -1374,7 +1518,7 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
   <script>
 (function (APP, document) {
   'use strict';
-  var ids = ['onboarding-address','btn-onboarding-lookup','onboarding-location-status','onboarding-climate','onboarding-manual','onboarding-zone','onboarding-lf50','onboarding-lf10','onboarding-ff50','onboarding-ff10','onboarding-sun','onboarding-bird-stage','onboarding-birds','setup-prompt','btn-setup-prompt','scan-margin','scan-sensitivity','scan-height','btn-scan','btn-scan-clear','scan-status','shade-modes','tree-years','tree-years-out','shade-legend','year-summary','year-heat','year-chart','year-chart-fallback','year-crops','year-impact','year-spots','sun-show-shadows','sun-date','sun-presets','sun-hour','sun-time-out','btn-sun-play','sun-readout','family-chart','family-chart-fallback','bed-chart','bed-chart-fallback','dash-upnext','dash-sun','dash-findings','save-status','global-message','property-address','btn-address-lookup','zip','zone','btn-online-lookup','btn-device-location','online-status','climate-live-panel','climate-recommendations','btn-apply-recommendations','station-note','location-badge','last-frost-50','last-frost-10','first-frost-50','first-frost-10','dates-overridden','adults','children','target-share','target-share-output','planning-year','buildable-area','garden-area','sun-exposure','crop-count','crop-search','btn-select-none','crop-picker','btn-add-bed','bed-editor','include-hens','flock-fields','bird-stage','current-birds','bird-age-weeks','eggs-wanted','eggs-per-hen','coop-per-bird','run-per-bird','integrate-garden-flock','garden-flock-fields','garden-visit-days','manure-rest-days','btn-generate','btn-export-plan','input-import-plan','btn-reset','plan-title','plan-subtitle','readiness-ring','kpi-grid','area-chart','area-chart-fallback','calendar-chart','calendar-chart-fallback','crop-plan-table','bed-plan-table','harvest-crop','harvest-bed','harvest-date','harvest-weight','harvest-plants','btn-add-harvest','harvest-summary','harvest-table','guide-season','guide-skill','guide-light','guide-search','btn-guide-refresh','guide-weather-alert','guide-discover-results','garden-space-name','garden-space-type','btn-add-garden-space','garden-space-list','square-foot-plan','companion-crop','companion-advice','soil-ph-bed','soil-ph-value','btn-save-soil-ph','soil-ph-report','beneficial-flower-list','care-crop','care-issue','care-guide','plant-note','btn-save-plant-note','guide-task-summary','guide-task-list','guide-feature-audit','calendar-table','flock-table','flock-advice','coop-timeline-table','findings-list','audit-summary','audit-log','btn-export-audit','btn-record-season','btn-guided-setup','onboarding','onboarding-step-label','onboarding-progress-bar','btn-onboarding-skip','btn-onboarding-back','btn-onboarding-next','btn-onboarding-build','onboarding-zip','onboarding-adults','onboarding-children','onboarding-target-share','onboarding-garden-area','onboarding-crops','onboarding-hens','onboarding-eggs','onboarding-review','plan-workspace','layout-panel','layout-object-type','btn-layout-add','btn-layout-sync-beds','btn-layout-reset','btn-map-sync','property-map','property-map-status','shade-report','layout-property-width','layout-property-height','layout-legend','layout-summary','layout-scale-label','layout-canvas','layout-inspector-content'];
+  var ids = ['brush-panel','scan-learn','scan-teach-count','btn-scan-forget','btn-scan-mask','scan-legend','onboarding-address','btn-onboarding-lookup','onboarding-location-status','onboarding-climate','onboarding-manual','onboarding-zone','onboarding-lf50','onboarding-lf10','onboarding-ff50','onboarding-ff10','onboarding-sun','onboarding-bird-stage','onboarding-birds','setup-prompt','btn-setup-prompt','scan-margin','scan-sensitivity','scan-height','btn-scan','btn-scan-clear','scan-status','shade-modes','tree-years','tree-years-out','shade-legend','year-summary','year-heat','year-chart','year-chart-fallback','year-crops','year-impact','year-spots','sun-show-shadows','sun-date','sun-presets','sun-hour','sun-time-out','btn-sun-play','sun-readout','family-chart','family-chart-fallback','bed-chart','bed-chart-fallback','dash-upnext','dash-sun','dash-findings','save-status','global-message','property-address','btn-address-lookup','zip','zone','btn-online-lookup','btn-device-location','online-status','climate-live-panel','climate-recommendations','btn-apply-recommendations','station-note','location-badge','last-frost-50','last-frost-10','first-frost-50','first-frost-10','dates-overridden','adults','children','target-share','target-share-output','planning-year','buildable-area','garden-area','sun-exposure','crop-count','crop-search','btn-select-none','crop-picker','btn-add-bed','bed-editor','include-hens','flock-fields','bird-stage','current-birds','bird-age-weeks','eggs-wanted','eggs-per-hen','coop-per-bird','run-per-bird','integrate-garden-flock','garden-flock-fields','garden-visit-days','manure-rest-days','btn-generate','btn-export-plan','input-import-plan','btn-reset','plan-title','plan-subtitle','readiness-ring','kpi-grid','area-chart','area-chart-fallback','calendar-chart','calendar-chart-fallback','crop-plan-table','bed-plan-table','harvest-crop','harvest-bed','harvest-date','harvest-weight','harvest-plants','btn-add-harvest','harvest-summary','harvest-table','guide-season','guide-skill','guide-light','guide-search','btn-guide-refresh','guide-weather-alert','guide-discover-results','garden-space-name','garden-space-type','btn-add-garden-space','garden-space-list','square-foot-plan','companion-crop','companion-advice','soil-ph-bed','soil-ph-value','btn-save-soil-ph','soil-ph-report','beneficial-flower-list','care-crop','care-issue','care-guide','plant-note','btn-save-plant-note','guide-task-summary','guide-task-list','guide-feature-audit','calendar-table','flock-table','flock-advice','coop-timeline-table','findings-list','audit-summary','audit-log','btn-export-audit','btn-record-season','btn-guided-setup','onboarding','onboarding-step-label','onboarding-progress-bar','btn-onboarding-skip','btn-onboarding-back','btn-onboarding-next','btn-onboarding-build','onboarding-zip','onboarding-adults','onboarding-children','onboarding-target-share','onboarding-garden-area','onboarding-crops','onboarding-hens','onboarding-eggs','onboarding-review','plan-workspace','layout-panel','layout-object-type','btn-layout-add','btn-layout-sync-beds','btn-layout-reset','btn-map-sync','property-map','property-map-status','shade-report','layout-property-width','layout-property-height','layout-legend','layout-summary','layout-scale-label','layout-canvas','layout-inspector-content'];
   APP.dom = { refs:{} };
   APP.dom.init = function () {
     ids.forEach(function (id) { APP.dom.refs[id] = document.getElementById(id); });
@@ -1435,6 +1579,12 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
   }());
 
   APP.dom.mapView = null;
+  // Show (or clear, with url=null) the scan-preview picture over the property; bounds = [[south, west], [north, east]].
+  APP.dom.setScanOverlay = function (url, bounds) {
+    var v = APP.dom.mapView, Lf = window.L; if (!v || !Lf) return false;
+    v.scanLayer.clearLayers(); if (url && bounds) Lf.imageOverlay(url, bounds, { opacity: 1, interactive: false, className: 'scan-mask' }).addTo(v.scanLayer);
+    return true;
+  };
   APP.dom.renderPropertyMap = function (ref, location, layout, handlers, selectedId, shadows) {
     var Lf = window.L, geo = APP.dom.geo, view = APP.dom.mapView;
     if (!ref || !Lf) { return { ok: false, reason: 'Map library unavailable (check your connection). The concept layout still works offline.' }; }
@@ -1448,13 +1598,15 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
       sat.addTo(map);
       Lf.control.layers({ 'Satellite': sat, 'Streets': streets }, null, { position: 'topright', collapsed: true }).addTo(map);
       Lf.control.scale({ imperial: true, metric: false, position: 'bottomleft' }).addTo(map);
-      view = APP.dom.mapView = { ref: ref, map: map, traceLayer: Lf.layerGroup().addTo(map), trace: null, group: Lf.layerGroup().addTo(map), pin: false, key: '', handlers: handlers, placed: placed };
+      view = APP.dom.mapView = { ref: ref, map: map, scanLayer: Lf.layerGroup().addTo(map), brushLayer: Lf.layerGroup().addTo(map), traceLayer: Lf.layerGroup().addTo(map), trace: null, group: Lf.layerGroup().addTo(map), pin: false, key: '', handlers: handlers, placed: placed };
       var Tools = Lf.Control.extend({
         options: { position: 'topleft' },
         onAdd: function () {
           var box = Lf.DomUtil.create('div', 'leaflet-bar map-tools');
           function btn(text, title, fn) { var a = Lf.DomUtil.create('a', 'map-tool-btn', box); a.href = '#'; a.textContent = text; a.title = title; a.setAttribute('role', 'button'); Lf.DomEvent.disableClickPropagation(a); Lf.DomEvent.on(a, 'click', function (e) { Lf.DomEvent.preventDefault(e); fn(a); }); return a; }
           view.pinBtn = btn('⌖ Pin property', 'Click, then click the map to set the property center', function () { if (view.trace) setTrace(false); setPin(!view.pin); });
+          view.brushBtn = btn('🖌 Fix scan', 'Paint over missed trees (or false ones) in the scan preview', function () { setBrush(!view.brush); });
+          view.treeBtn = btn('🌳 Add tree', 'Click a tree on the map to place it, then set its size', function () { setAddTree(!view.addTree); });
           view.traceBtn = btn('▭ Trace building', 'Click three corners of a building: two along one wall, then one on the opposite wall', function () { setTrace(!view.trace); });
           btn('⤢ Fit', 'Zoom to the property boundary', function () { fit(); });
           return box;
@@ -1463,7 +1615,10 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
       new Tools().addTo(map);
       function density() { view.ref.classList.toggle('compact', map.getZoom() < 21); }
       map.on('zoomend resize', density); window.setTimeout(density, 0);
+      map.on('mousemove', function (e) { if (view.brush && view.handlers.brushRadiusFt) { var m = view.handlers.brushRadiusFt() * 0.3048; if (!view.brushCircle) view.brushCircle = Lf.circle(e.latlng, { radius: m, color: '#ffffff', weight: 2, fillColor: view.handlers.brushColor ? view.handlers.brushColor() : '#34d399', fillOpacity: .2, interactive: false }).addTo(view.brushLayer); else { view.brushCircle.setLatLng(e.latlng); view.brushCircle.setRadius(m); view.brushCircle.setStyle({ fillColor: view.handlers.brushColor ? view.handlers.brushColor() : '#34d399' }); } } });
       map.on('click', function (e) {
+        if (view.brush) { if (view.handlers.onBrush) view.handlers.onBrush(e.latlng); return; }
+        if (view.addTree) { setAddTree(false); if (view.handlers.onAddTree) view.handlers.onAddTree(e.latlng); return; }
         if (view.trace) {
           view.trace.push(e.latlng); view.traceLayer.addLayer(Lf.circleMarker(e.latlng, { radius: 5, color: '#fff', weight: 2, fillColor: '#38bdf8', fillOpacity: 1, interactive: false }));
           if (view.trace.length > 1) { if (view.traceLine) view.traceLayer.removeLayer(view.traceLine); view.traceLine = Lf.polyline(view.trace, { color: '#38bdf8', weight: 3, dashArray: '5 5', interactive: false }).addTo(view.traceLayer); }
@@ -1474,15 +1629,27 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
       });
       map.on('click', function (e) { if (view.pin && view.handlers.onCenter) { setPin(false); view.handlers.onCenter(e.latlng.lat, e.latlng.lng); } });
     }
+    function setBrush(on) {
+      if (on) { setPin(false); setAddTree(false); if (view.trace) setTrace(false); }
+      view.brush = !!on; view.ref.classList.toggle('pin-mode', !!on || view.pin || !!view.trace || view.addTree);
+      if (!on && view.brushCircle) { view.brushLayer.clearLayers(); view.brushCircle = null; }
+      if (view.brushBtn) { view.brushBtn.classList.toggle('active', !!on); view.brushBtn.textContent = on ? '🖌 Fixing… (tap Done)' : '🖌 Fix scan'; }
+      if (view.handlers && view.handlers.onBrushState) view.handlers.onBrushState(!!on);
+    }
+    function setAddTree(on) {
+      if (on) { setPin(false); setBrush(false); if (view.trace) setTrace(false); }
+      view.addTree = !!on; view.ref.classList.toggle('pin-mode', !!on || view.pin || !!view.trace);
+      if (view.treeBtn) { view.treeBtn.classList.toggle('active', !!on); view.treeBtn.textContent = on ? '🌳 Click the tree…' : '🌳 Add tree'; }
+    }
     function setTrace(on) {
-      if (on) setPin(false);
+      if (on) { setPin(false); setAddTree(false); setBrush(false); }
       view.trace = on ? [] : null; view.traceLine = null; view.traceLayer.clearLayers();
       view.ref.classList.toggle('pin-mode', !!on || view.pin);
       if (view.traceBtn) { view.traceBtn.classList.toggle('active', !!on); view.traceBtn.textContent = on ? '▭ Click corner 1 of 3…' : '▭ Trace building'; }
     }
-    function setPin(on) { view.pin = on; view.ref.classList.toggle('pin-mode', on); if (view.pinBtn) { view.pinBtn.classList.toggle('active', on); view.pinBtn.textContent = on ? '⌖ Click map…' : '⌖ Pin property'; } }
+    function setPin(on) { if (on && view.addTree) setAddTree(false); if (on && view.brush) setBrush(false); view.pin = on; view.ref.classList.toggle('pin-mode', on); if (view.pinBtn) { view.pinBtn.classList.toggle('active', on); view.pinBtn.textContent = on ? '⌖ Click map…' : '⌖ Pin property'; } }
     function fit() { if (!view.placed) return; view.map.fitBounds(Lf.latLngBounds(geo.boundary(view.layout, view.lat0, view.lon0)), { padding: [28, 28], maxZoom: 20 }); }
-    view.handlers = handlers; view.layout = layout; view.lat0 = lat0; view.lon0 = lon0; view.placed = placed; view.fit = fit; view.setPin = setPin;
+    view.handlers = handlers; view.layout = layout; view.lat0 = lat0; view.lon0 = lon0; view.placed = placed; view.fit = fit; view.setPin = setPin; view.setAddTree = setAddTree; view.setBrush = setBrush;
     if (!placed) { view.group.clearLayers(); view.key = ''; if (!view.pin) { setPin(true); view.pinAuto = true; } return { ok: true, placed: false }; }
     if (view.pin && view.pinAuto) { setPin(false); view.pinAuto = false; }
 
@@ -2260,7 +2427,7 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
   };
 
   // ---------------- Canopy detection ----------------
-  var SENS = { strict: { lum: 82, tex: 20 }, normal: { lum: 102, tex: 15 }, loose: { lum: 124, tex: 11 } };
+  var SENS = { strict: { lum: 82, tex: 20 }, normal: { lum: 102, tex: 15 }, loose: { lum: 124, tex: 11 }, veryloose: { lum: 150, tex: 8 } };
   function distanceTransform(mask, cols, rows) {
     var d = new Float32Array(cols * rows), INF = 1e6, i, x, y, v;
     for (i = 0; i < d.length; i++) d[i] = mask[i] ? INF : 0;
@@ -2270,37 +2437,85 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
       if (x < cols - 1) v = Math.min(v, d[i + 1] + 1); if (y < rows - 1) { v = Math.min(v, d[i + cols] + 1); if (x < cols - 1) v = Math.min(v, d[i + cols + 1] + 1.414); if (x > 0) v = Math.min(v, d[i + cols - 1] + 1.414); } d[i] = v; }
     return d;
   }
+  // Circle packing: repeatedly drop the biggest circle that fits inside the mask. Returns crowns in feet from the grid's top-left corner.
+  T.pack = function (maskIn, cols, rows, lum, cell, opts) {
+    opts = opts || {};
+    var m = maskIn.slice(), minR = Math.max(2, (opts.minDiameterFt || 8) / 2 / cell), maxR = (opts.maxDiameterFt || 34) / 2 / cell, cap = opts.max || 300, trees = [], guard = 0, i;
+    while (trees.length < cap && guard++ < cap * 3) {
+      var dt = distanceTransform(m, cols, rows), best = 0, bi = -1;
+      for (i = 0; i < dt.length; i++) if (dt[i] > best) { best = dt[i]; bi = i; }
+      if (bi < 0 || best < minR) break;
+      var bx = bi % cols, by = Math.floor(bi / cols), rad = Math.min(best, maxR) * 1.08, avgR = Math.min(best, maxR), yy, xx, sum = 0, cnt = 0;
+      for (yy = Math.max(0, Math.floor(by - rad - 1)); yy <= Math.min(rows - 1, Math.ceil(by + rad + 1)); yy++) for (xx = Math.max(0, Math.floor(bx - rad - 1)); xx <= Math.min(cols - 1, Math.ceil(bx + rad + 1)); xx++) if ((xx - bx) * (xx - bx) + (yy - by) * (yy - by) <= rad * rad) m[yy * cols + xx] = 0;
+      for (yy = Math.max(0, Math.floor(by - avgR)); yy <= Math.min(rows - 1, Math.ceil(by + avgR)); yy++) for (xx = Math.max(0, Math.floor(bx - avgR)); xx <= Math.min(cols - 1, Math.ceil(bx + avgR)); xx++) if ((xx - bx) * (xx - bx) + (yy - by) * (yy - by) <= avgR * avgR) { sum += lum[yy * cols + xx]; cnt++; }
+      trees.push({ cx: (bx + .5) * cell, cy: (by + .5) * cell, d: 2 * avgR * cell, lum: cnt ? sum / cnt : 100 });
+    }
+    return trees;
+  };
+
+  // ---------------- Learning from corrections ----------------
+  // Cells you confirm as trees (or reject) are stored as small colour/texture samples in this browser. On the next scan each cell is compared with
+  // those samples (nearest neighbour): clearly like a confirmed tree -> counted; clearly like a rejected area -> not counted.
+  var TEACH_KEY = 'homestead-tree-teach';
+  T.teach = null;
+  T.teachLoad = function () {
+    if (T.teach) return T.teach;
+    try { var j = JSON.parse(global.localStorage.getItem(TEACH_KEY) || 'null'); T.teach = j && j.pos && j.neg ? j : { pos: [], neg: [] }; } catch (e) { T.teach = { pos: [], neg: [] }; }
+    return T.teach;
+  };
+  T.teachSave = function () { try { global.localStorage.setItem(TEACH_KEY, JSON.stringify(T.teach)); } catch (e) { /* storage unavailable */ } };
+  T.teachClear = function () { T.teach = { pos: [], neg: [] }; T.teachSave(); };
+  function norm(r, g, b, l, sd) { return [r / 255, g / 255, b / 255, l / 255, Math.min(sd, 60) / 60 * 0.8]; }
+  function addSample(list, f) { var s = [Math.round(f[0]), Math.round(f[1]), Math.round(f[2]), Math.round(f[3]), Math.round(f[4] * 10) / 10]; if (list.length < 700) list.push(s); else list[Math.floor(Math.random() * 700)] = s; }
+  function nearest(samples, f) { var best = 9, k, d, s; for (k = 0; k < samples.length; k++) { s = samples[k]; d = Math.sqrt((s[0] - f[0]) * (s[0] - f[0]) + (s[1] - f[1]) * (s[1] - f[1]) + (s[2] - f[2]) * (s[2] - f[2]) + (s[3] - f[3]) * (s[3] - f[3]) + (s[4] - f[4]) * (s[4] - f[4])); if (d < best) best = d; } return best; }
+
   T.detect = function (layout, lat0, lon0, img, opts) {
     opts = opts || {};
-    var cell = 2, cols = Math.ceil(layout.widthFt / cell), rows = Math.ceil(layout.lengthFt / cell), s = SENS[opts.sensitivity] || SENS.normal,
-      mask = new Uint8Array(cols * rows), lum = new Float32Array(cols * rows), x, y, i, canopyCells = 0;
+    var cell = 2, cols = Math.ceil(layout.widthFt / cell), rows = Math.ceil(layout.lengthFt / cell), s = SENS[opts.sensitivity] || SENS.normal, N = cols * rows,
+      mask = new Uint8Array(N), cls = new Uint8Array(N), lum = new Float32Array(N), feat = new Float32Array(N * 5), valid = new Uint8Array(N), x, y, i, canopyCells = 0, assist = opts.sensitivity !== 'strict';
     function px(ftx, fty) { var ll = toLatLng(layout, lat0, lon0, ftx, fty), w = toWorld(ll[0], ll[1]); return [w[0] - img.originX, w[1] - img.originY]; }
     for (y = 0; y < rows; y++) for (x = 0; x < cols; x++) {
       var p = px((x + .5) * cell, (y + .5) * cell), cx = Math.round(p[0]), cy = Math.round(p[1]);
       if (cx < 1 || cy < 1 || cx >= img.width - 1 || cy >= img.height - 1) continue;
       var r = 0, g = 0, b = 0, ls = [], dx, dy, k;
       for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) { k = ((cy + dy) * img.width + cx + dx) * 4; r += img.data[k]; g += img.data[k + 1]; b += img.data[k + 2]; ls.push(.299 * img.data[k] + .587 * img.data[k + 1] + .114 * img.data[k + 2]); }
-      r /= 9; g /= 9; b /= 9; var l = ls.reduce(function (a, v) { return a + v; }, 0) / 9, sd = Math.sqrt(ls.reduce(function (a, v) { return a + (v - l) * (v - l); }, 0) / 9);
-      i = y * cols + x; lum[i] = l;
-      if (g > r * 1.03 && g > b * 1.06 && g > 28 && (l < s.lum || sd > s.tex)) { mask[i] = 1; canopyCells++; }
+      r /= 9; g /= 9; b /= 9; var l = ls.reduce(function (a2, v) { return a2 + v; }, 0) / 9, sd = Math.sqrt(ls.reduce(function (a2, v) { return a2 + (v - l) * (v - l); }, 0) / 9);
+      i = y * cols + x; lum[i] = l; valid[i] = 1; feat[i * 5] = r; feat[i * 5 + 1] = g; feat[i * 5 + 2] = b; feat[i * 5 + 3] = l; feat[i * 5 + 4] = sd;
+      var green = g > r * 1.03 && g > b * 1.06 && g > 28, leafy = l < s.lum || sd > s.tex,
+        // Dark conifers look almost black and slightly blue-green from above: accept dark, textured cells that lean green (g >= r + 3, blue no more than ~10% above green).
+        darkConifer = assist && l < 78 && g >= r + 3 && g >= b * 0.9 && sd > 6;
+      if ((green && leafy) || darkConifer) { mask[i] = 1; canopyCells++; }
+      else if (l < 70 && sd > 5) cls[i] = 2;            // dark but not counted (possible evergreen, or just shadow / dark roof)
+      else if (green && !leafy) cls[i] = 3;              // green but smooth or bright (lawn, or light young foliage)
+    }
+    // Apply what the user has taught: clearly like a confirmed tree -> add; clearly like a rejected area -> remove.
+    var taught = { added: 0, removed: 0, pos: 0, neg: 0 }, teach = T.teachLoad();
+    taught.pos = teach.pos.length; taught.neg = teach.neg.length;
+    if (opts.useTeach !== false && (teach.pos.length >= 12 || teach.neg.length >= 12)) {
+      var P = teach.pos.map(function (q) { return norm(q[0], q[1], q[2], q[3], q[4]); }), Nn = teach.neg.map(function (q) { return norm(q[0], q[1], q[2], q[3], q[4]); }), usePos = P.length >= 12, useNeg = Nn.length >= 12;
+      for (i = 0; i < N; i++) {
+        if (!valid[i]) continue;
+        var f = norm(feat[i * 5], feat[i * 5 + 1], feat[i * 5 + 2], feat[i * 5 + 3], feat[i * 5 + 4]);
+        if (!mask[i]) { if (cls[i] !== 2 && cls[i] !== 3) continue; /* only promote near-misses, never plain pavement or bright lawn */ var dp = usePos ? nearest(P, f) : 9, dn = useNeg ? nearest(Nn, f) : 9; if (dp < 0.045 && dp < dn * 0.6) { mask[i] = 1; canopyCells++; taught.added++; } }
+        else if (useNeg) { var dn2 = nearest(Nn, f), dp2 = usePos ? nearest(P, f) : 9; if (dn2 < 0.04 && dn2 < dp2 * 0.6) { mask[i] = 0; canopyCells--; taught.removed++; } }
+      }
     }
     // Majority filter: drop specks, fill pinholes.
-    var m2 = new Uint8Array(mask.length);
+    var m2 = new Uint8Array(N);
     for (y = 1; y < rows - 1; y++) for (x = 1; x < cols - 1; x++) { var n = 0, dy2, dx2; for (dy2 = -1; dy2 <= 1; dy2++) for (dx2 = -1; dx2 <= 1; dx2++) if ((dx2 || dy2) && mask[(y + dy2) * cols + x + dx2]) n++; m2[y * cols + x] = mask[y * cols + x] ? (n >= 3 ? 1 : 0) : (n >= 6 ? 1 : 0); }
-    // Greedy circle packing on the distance transform -> one circle per crown.
-    var minR = Math.max(2, (opts.minDiameterFt || 8) / 2 / cell), trees = [], cap = opts.max || 260, guard = 0;
-    while (trees.length < cap && guard++ < cap * 3) {
-      var dt = distanceTransform(m2, cols, rows), best = 0, bi = -1;
-      for (i = 0; i < dt.length; i++) if (dt[i] > best) { best = dt[i]; bi = i; }
-      if (bi < 0 || best < minR) break;
-      var bx = bi % cols, by = Math.floor(bi / cols), maxR = (opts.maxDiameterFt || 34) / 2 / cell, rad = Math.min(best, maxR) * 1.08, yy, xx;
-      for (yy = Math.max(0, Math.floor(by - rad - 1)); yy <= Math.min(rows - 1, Math.ceil(by + rad + 1)); yy++) for (xx = Math.max(0, Math.floor(bx - rad - 1)); xx <= Math.min(cols - 1, Math.ceil(bx + rad + 1)); xx++) if ((xx - bx) * (xx - bx) + (yy - by) * (yy - by) <= rad * rad) m2[yy * cols + xx] = 0;
-      var sum = 0, cnt = 0;
-      var avgR = Math.min(best, maxR); for (yy = Math.max(0, Math.floor(by - avgR)); yy <= Math.min(rows - 1, Math.ceil(by + avgR)); yy++) for (xx = Math.max(0, Math.floor(bx - avgR)); xx <= Math.min(cols - 1, Math.ceil(bx + avgR)); xx++) if ((xx - bx) * (xx - bx) + (yy - by) * (yy - by) <= avgR * avgR) { sum += lum[yy * cols + xx]; cnt++; }
-      trees.push({ cx: (bx + .5) * cell, cy: (by + .5) * cell, d: 2 * Math.min(best, maxR) * cell, lum: cnt ? sum / cnt : 100 });
-    }
-    return { trees: trees, canopyPct: Math.round(canopyCells / (cols * rows) * 100), cols: cols, rows: rows };
+    for (i = 0; i < N; i++) if (m2[i]) cls[i] = 1; else if (cls[i] === 1) cls[i] = 0;   // keep what was counted, for the preview overlay
+    var trees = T.pack(m2, cols, rows, lum, cell, opts);
+    return { trees: trees, canopyPct: Math.round(canopyCells / N * 100), cols: cols, rows: rows, cls: cls, cell: cell, lum: lum, feat: feat, taught: taught };
   };
+
+  // Colored picture of what the detector saw, one pixel per 2 ft cell: green = counted as canopy, orange = dark but not counted, violet = green but smooth/bright.
+  T.previewUrl = function (det) {
+    var cv = global.document.createElement('canvas'); cv.width = det.cols; cv.height = det.rows; var ctx = cv.getContext('2d'), img = ctx.createImageData(det.cols, det.rows), i, c;
+    var palette = { 1: [52, 211, 153, 150], 2: [251, 146, 60, 170], 3: [167, 139, 250, 120] };
+    for (i = 0; i < det.cls.length; i++) { c = palette[det.cls[i]]; if (c) { img.data[i * 4] = c[0]; img.data[i * 4 + 1] = c[1]; img.data[i * 4 + 2] = c[2]; img.data[i * 4 + 3] = c[3]; } }
+    ctx.putImageData(img, 0, 0); return cv.toDataURL('image/png');
+  };
+  T.last = null; // { url, lat0, lon0, W, L } of the most recent scan (kept in memory only)
 
   // ---------------- OpenStreetMap ----------------
   var MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
@@ -2347,6 +2562,49 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
     return out;
   };
 
+  // ---------------- Correction brush ----------------
+  // Mark (mode 'tree') or un-mark (mode 'notree') the cells of the last scan around a spot. east/south are feet from the site center.
+  // Returns { cells, added: [layout objects], removed: n }. Your marks are also stored as teaching samples.
+  T.applyBrush = function (layout, last, east, south, radiusFt, mode, opts) {
+    opts = opts || {};
+    var cell = last.cell, cols = last.cols, rows = last.rows, gx = (east + last.W / 2) / cell, gy = (south + last.L / 2) / cell, rc = radiusFt / cell, x, y, i, changed = [],
+      teach = T.teachLoad(), out = { cells: 0, added: [], removed: 0 };
+    for (y = Math.max(0, Math.floor(gy - rc)); y <= Math.min(rows - 1, Math.ceil(gy + rc)); y++) for (x = Math.max(0, Math.floor(gx - rc)); x <= Math.min(cols - 1, Math.ceil(gx + rc)); x++) {
+      i = y * cols + x; if ((x - gx) * (x - gx) + (y - gy) * (y - gy) > rc * rc) continue;
+      if (mode === 'tree') { // skip cells that are already counted, and bright smooth ones (plain lawn) so painting over a mixed area only picks up foliage
+        if (last.cls[i] === 1 || (last.feat[i * 5 + 4] < 7 && last.feat[i * 5 + 3] >= 105)) continue;
+        changed.push(i);
+      } else if (last.cls[i] === 1) changed.push(i);
+    }
+    out.cells = changed.length; if (!changed.length) return out;
+    // remember examples (at most ~200 per click, spread out)
+    var step = Math.max(1, Math.floor(changed.length / 200)), list = mode === 'tree' ? teach.pos : teach.neg;
+    for (var k = 0; k < changed.length; k += step) { var q = changed[k] * 5; if (last.feat[q + 3] > 0) addSample(list, norm(last.feat[q], last.feat[q + 1], last.feat[q + 2], last.feat[q + 3], last.feat[q + 4]).map(function (v, j) { return j < 4 ? v * 255 : v / 0.8 * 60; })); }
+    T.teachSave();
+    if (mode === 'tree') {
+      var m = new Uint8Array(cols * rows); changed.forEach(function (c) { last.cls[c] = 1; m[c] = 1; });
+      var crowns = T.pack(m, cols, rows, last.lum, cell, { minDiameterFt: 6, maxDiameterFt: 34, max: 60 });
+      if (!crowns.length && changed.length >= 6) { var sx = 0, sy = 0; changed.forEach(function (c) { sx += c % cols; sy += Math.floor(c / cols); }); crowns.push({ cx: (sx / changed.length + .5) * cell, cy: (sy / changed.length + .5) * cell, d: Math.max(6, Math.min(30, Math.sqrt(changed.length) * cell * 1.1)), lum: last.lum[changed[0]] }); }
+      var existing = layout.objects.filter(function (o) { return APP.sun.isTree(o); });
+      crowns.forEach(function (c) {
+        var ce = c.cx - last.W / 2, cs = c.cy - last.L / 2, ox = ce + layout.widthFt / 2, oy = cs + layout.lengthFt / 2;
+        if (existing.some(function (o) { var ex = U.num(o.x) + U.num(o.width, 1) / 2, ey = U.num(o.y) + U.num(o.height, 1) / 2; return Math.hypot(ex - ox, ey - oy) < Math.max(U.num(o.width, 8), c.d) * 0.4; })) return;
+        var h = opts.heightFt > 0 ? opts.heightFt : U.clamp(10 + 1.2 * c.d, 15, 65), foliage = opts.foliage === 'evergreen' || opts.foliage === 'deciduous' ? opts.foliage : (c.lum < 62 ? 'evergreen' : 'deciduous');
+        out.added.push({ id: U.uid('mark'), type: 'tree', label: 'Tree (marked)', x: U.round(ox - c.d / 2, 1), y: U.round(oy - c.d / 2, 1), width: U.round(c.d, 1), height: U.round(c.d, 1), rotation: 0, heightFt: Math.round(h), foliage: foliage, marked: true });
+      });
+    } else {
+      changed.forEach(function (c) { last.cls[c] = 0; });
+      var keep = [], cx0 = east + layout.widthFt / 2, cy0 = south + layout.lengthFt / 2;
+      layout.objects.forEach(function (o) {
+        var removable = APP.sun.isTree(o) && (o.source === 'satellite' || o.marked), ex = U.num(o.x) + U.num(o.width, 1) / 2, ey = U.num(o.y) + U.num(o.height, 1) / 2;
+        if (removable && Math.hypot(ex - cx0, ey - cy0) <= radiusFt + U.num(o.width, 8) * 0.25) out.removed++; else keep.push(o);
+      });
+      layout.objects = keep;
+    }
+    last.url = T.previewUrl(last);
+    return out;
+  };
+
   // ---------------- Orchestration ----------------
   // Scan and merge into the layout. Existing scanned objects are replaced; your own objects are never touched.
   T.scan = function (layout, location, opts, progress) {
@@ -2358,10 +2616,12 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
     return T.fetchImagery(layout, lat0, lon0).then(function (img) {
       progress('Detecting tree crowns…');
       var det = T.detect(layout, lat0, lon0, img, opts);
+      T.last = { url: T.previewUrl(det), lat0: lat0, lon0: lon0, W: layout.widthFt, L: layout.lengthFt, cols: det.cols, rows: det.rows, cell: det.cell, cls: det.cls, lum: det.lum, feat: det.feat };
       progress('Checking OpenStreetMap for buildings and mapped trees…');
       return T.fetchOsm(layout, lat0, lon0).then(function (osm) {
         var osmObjs = T.osmObjects(osm, layout, lat0, lon0), osmTrees = osmObjs.filter(function (o) { return o.type === 'tree'; }), buildings = osmObjs.filter(function (o) { return o.type === 'house'; }), user = layout.objects.filter(function (o) { return !T.isScanned(o); });
-        function inBox(o, x, y) { var w = U.num(o.width, 1), h = U.num(o.height, 1), cx = U.num(o.x) + w / 2, cy = U.num(o.y) + h / 2, r = Math.max(w, h) / 2 + 1; return Math.abs(x - cx) <= r && Math.abs(y - cy) <= r; }
+        // Skip a crown only if its center is really inside a bed/building footprint (rotated rectangle, 1 ft margin), not just near its bounding square.
+        function inBox(o, x, y) { var w = U.num(o.width, 1), h = U.num(o.height, 1), cx = U.num(o.x) + w / 2, cy = U.num(o.y) + h / 2, th = -U.num(o.rotation) * Math.PI / 180, dx = x - cx, dy = y - cy, u = dx * Math.cos(th) - dy * Math.sin(th), v = dx * Math.sin(th) + dy * Math.cos(th); return Math.abs(u) <= w / 2 + 1 && Math.abs(v) <= h / 2 + 1; }
         var blockers = user.filter(function (o) { return !APP.sun.isTree(o) && o.type !== 'fence'; }).concat(buildings), trees = [], skipped = 0;
         det.trees.forEach(function (t) {
           if (blockers.some(function (o) { return inBox(o, t.cx, t.cy); })) { skipped++; return; }
@@ -2371,7 +2631,7 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
         });
         var all = buildings.concat(osmTrees, trees);
         all.forEach(function (o) { layout.objects.push(o); });
-        return { trees: trees.length, osmTrees: osmTrees.length, buildings: buildings.length, canopyPct: det.canopyPct, skipped: skipped, removed: removed, expanded: added, osmOk: !!osm, tiles: img.loaded + '/' + img.total };
+        return { taught: det.taught, trees: trees.length, osmTrees: osmTrees.length, buildings: buildings.length, canopyPct: det.canopyPct, skipped: skipped, removed: removed, expanded: added, osmOk: !!osm, tiles: img.loaded + '/' + img.total };
       });
     });
   };
@@ -2766,7 +3026,7 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
     d.font.family = 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif'; d.font.size = 12;
     d.color = t.muted; d.borderColor = t.grid;
     d.animation = { duration: 700, easing: 'easeOutQuart' };
-    d.plugins.legend.labels.usePointStyle = true; d.plugins.legend.labels.pointStyle = 'circle'; d.plugins.legend.labels.boxWidth = 8; d.plugins.legend.labels.color = t.muted;
+    d.plugins.legend.labels.usePointStyle = true; d.plugins.legend.labels.pointStyle = 'circle'; d.plugins.legend.labels.boxWidth = 8; d.plugins.legend.labels.boxHeight = 8; d.plugins.legend.labels.padding = 14; d.plugins.legend.labels.font = { size: 12 }; d.plugins.legend.labels.color = t.muted;
     Object.assign(d.plugins.tooltip, { backgroundColor: t.panel, borderColor: t.border, borderWidth: 1, titleColor: t.text, bodyColor: t.muted, padding: 12, cornerRadius: 12, boxPadding: 5, usePointStyle: true });
   };
 
@@ -2831,13 +3091,21 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
     return { type: 'bar', data: { labels: d.labels, datasets: datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'end' } }, scales: scales } };
   };
 
-  C.yearConfig = function (model) { C.refreshTheme();
+  C.yearConfig = function (model) {
+    C.refreshTheme();
     var t = C.theme, colors = [t.amber, t.teal, t.violet, t.sky, t.rose, t.lime, t.orange], a = model.analysis;
     var labels = a.dates.map(function (iso) { return U.formatDate(iso); });
-    var ds = model.beds.map(function (b, i) { return { label: b.label, data: b.series, borderColor: colors[i % colors.length], backgroundColor: colors[i % colors.length], borderWidth: 2.5, tension: .35, pointRadius: 0, pointHoverRadius: 5 }; });
-    ds.push({ label: 'Full sun (6 h)', data: labels.map(function () { return 6; }), borderColor: 'rgba(241,247,244,.55)', borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0, fill: false });
-    ds.push({ label: 'Part sun (4 h)', data: labels.map(function () { return 4; }), borderColor: 'rgba(251,113,133,.5)', borderDash: [2, 5], borderWidth: 1.5, pointRadius: 0, fill: false });
-    return { type: 'line', data: { labels: labels, datasets: ds }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'end' } }, scales: { x: axis({ grid: { display: false }, ticks: { color: t.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }), y: axis({ beginAtZero: true, suggestedMax: 14, title: { display: true, text: 'direct sun h/day', color: t.muted } }) } } };
+    var ds = model.beds.map(function (b, i) { return { label: b.label, data: b.series, borderColor: colors[i % colors.length], backgroundColor: colors[i % colors.length], borderWidth: 2.2, tension: .35, pointRadius: 0, pointHoverRadius: 5 }; });
+    ds.push({ label: 'Full sun (6 h)', data: labels.map(function () { return 6; }), borderColor: 'rgba(130,150,120,.8)', borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0, fill: false, isThreshold: true });
+    ds.push({ label: 'Part sun (4 h)', data: labels.map(function () { return 4; }), borderColor: 'rgba(220,110,100,.7)', borderDash: [2, 5], borderWidth: 1.5, pointRadius: 0, fill: false, isThreshold: true });
+    // Label the two threshold lines at the right edge instead of listing them in the legend.
+    var thresholdLabels = { id: 'thresholdLabels', afterDatasetsDraw: function (chart) {
+      var ctx = chart.ctx, y = chart.scales.y, area = chart.chartArea; ctx.save(); ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.textAlign = 'right';
+      [[6, 'full sun 6 h', 'rgba(130,150,120,1)'], [4, 'part sun 4 h', 'rgba(220,110,100,1)']].forEach(function (l) { ctx.fillStyle = l[2]; ctx.fillText(l[1], area.right - 4, y.getPixelForValue(l[0]) - 4); });
+      ctx.restore(); } };
+    return { type: 'line', plugins: [thresholdLabels], data: { labels: labels, datasets: ds }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'top', align: 'start', labels: { filter: function (item, data) { return !(data.datasets[item.datasetIndex] || {}).isThreshold; } } } },
+      scales: { x: axis({ grid: { display: false }, ticks: { color: t.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }), y: axis({ beginAtZero: true, suggestedMax: 14, title: { display: true, text: 'direct sun h/day', color: t.muted } }) } } };
   };
 
   C.render = function (name, context, config) { C.destroy(name); C.applyDefaults(); config.options = config.options || {}; config.options.animations = Object.assign({ colors: false }, config.options.animations); /* gradient fills cannot be tweened from a placeholder colour */ if (global.Chart && context) { instances[name] = new global.Chart(context, config); return true; } return false; };
@@ -2965,7 +3233,7 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
   V.yearHeat=function(m){
     if(!m||!m.beds.length)return '<div class="empty-state">No beds yet.</div>';
     var head='<div class="yh-row yh-head"><span></span>'+V.monthLetters.map(function(l){return '<b>'+l+'</b>';}).join('')+'<b class="yh-avg">Avg</b></div>';
-    return '<div class="yh">'+head+m.beds.map(function(b){return '<div class="yh-row"><span title="'+U.escape(b.label)+'">'+U.escape(b.label)+'</span>'+b.monthly.map(function(h,i){return '<i style="background:'+V.sunColor(h)+'" title="'+U.escape(b.label+' · '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i]+': '+h+' h/day')+'"><em>'+(h>=10?Math.round(h):h)+'</em></i>';}).join('')+'<b class="yh-avg">'+b.year+'</b></div>';}).join('')+'</div><p class="hint">Color runs from deep blue (little sun) through teal (6 h, full-sun threshold) to yellow (10+ h). Hours are direct sun, after any off-site shade you entered.</p>';
+    return '<div class="yh-scroll"><div class="yh">'+head+m.beds.map(function(b){return '<div class="yh-row"><span title="'+U.escape(b.label)+'">'+U.escape(b.label)+'</span>'+b.monthly.map(function(h,i){return '<i style="background:'+V.sunColor(h)+'" title="'+U.escape(b.label+' · '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i]+': '+h+' h/day')+'"><em>'+(h>=10?Math.round(h):h)+'</em></i>';}).join('')+'<b class="yh-avg">'+b.year+'</b></div>';}).join('')+'</div></div><p class="hint">Color runs from deep blue (little sun) through teal (6 h, full-sun threshold) to yellow (10+ h). Hours are direct sun, after any off-site shade you entered.</p>';
   };
   V.yearCrops=function(rows){
     if(!rows.length)return '<div class="empty-state">Assign crops to beds in Crops &amp; beds to see light fit.</div>';
@@ -3314,6 +3582,10 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
       if ((el = t.closest('[data-bed-month]'))) { A.bedMonth = Number(el.dataset.bedMonth); A._monthChosen = true; A.renderBeds(); return; }
       if ((el = t.closest('[data-add-to-bed]'))) { A.openAdd(el.dataset.addToBed); return; }
       if ((el = t.closest('[data-add-crop]'))) { A.addToBed(el.dataset.addCrop); return; }
+      if (t.closest('[data-addtree-confirm]')) { C().confirmAddTree(); return; }
+      if ((el = t.closest('[data-brush-mode]'))) { var bm = inputs && APP.state.ui; bm.brush = bm.brush || { mode: 'tree', size: 25 }; bm.brush.mode = el.dataset.brushMode; C().syncBrushPanel(); return; }
+      if ((el = t.closest('[data-brush-size]'))) { APP.state.ui.brush = APP.state.ui.brush || { mode: 'tree', size: 25 }; APP.state.ui.brush.size = Number(el.dataset.brushSize); C().syncBrushPanel(); return; }
+      if (t.closest('[data-brush-done]')) { if (APP.dom.mapView && APP.dom.mapView.setBrush) APP.dom.mapView.setBrush(false); return; }
       if ((el = t.closest('[data-home-task]'))) { A.completeTask(el.dataset.homeTask); return; }
       if ((el = t.closest('[data-road-done]'))) { A.completeTask(el.dataset.roadDone, true); return; }
       if ((el = t.closest('[data-road-all]'))) { A.showAllRoad = !A.showAllRoad; A.renderRoadmap(); return; }
@@ -3359,6 +3631,190 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
   <script>
 (function (APP, global) {
   'use strict';
+  /* Help: a Help sheet with how-to topics, and a guided tour that spotlights parts of the app one step at a time.
+     Depends on APP.app (sheets) and APP.controller (tab switching). */
+  var U = APP.utils, H = APP.help = {}, doc = global.document;
+  function $(id) { return doc.getElementById(id); }
+  H.DONE_KEY = 'homestead-tour-done';
+  H.seen = function () { try { return global.localStorage.getItem(H.DONE_KEY) === '1'; } catch (e) { return true; } };
+  H.markSeen = function () { try { global.localStorage.setItem(H.DONE_KEY, '1'); } catch (e) { /* storage unavailable */ } };
+
+  // ---------------------------------------------------------------- tour steps
+  // tab: which view to show first; sel: element to spotlight (falls back to a centered card when it is not on screen).
+  H.steps = [
+    { title: 'Welcome to Homestead Planner', body: 'This one-minute tour shows where everything lives. You can replay it any time from the ? button at the top.' },
+    { tab: 'dashboard', sel: '#home-alerts', title: 'Frost forecast', body: 'Overnight lows for the next 16 nights. When freezing weather is coming, this card tells you which night and the time to bring in or cover tender plants (before sunset that day).' },
+    { tab: 'dashboard', sel: '#home-tasks', title: 'Your tasks', body: 'Your to-do list from the plan: prepare, start seeds, plant, harvest. Tap the circle to check a task off.' },
+    { tab: 'crops', sel: '#bed-planner', title: 'Garden: your beds', body: 'Pick a month to see what is growing in each bed. Tap a plant bubble for its planting dates, neighbours, care and problems. Each bed shows its direct-sun hours, and ☀! warns when a crop needs more light than the bed gets.' },
+    { tab: 'layout', sel: '.layout-toolbox', title: 'Layout: build your property', body: 'Add beds, a coop, trees, a house and more, then drag them into place. Beds here are the same beds as on the Garden tab and stay in sync. “Find my real trees & buildings” scans satellite imagery around your pinned address.' },
+    { tab: 'layout', sel: '.sun-studio', title: 'Sun & shadow studio', body: 'Pick a date and drag the time slider (or press Animate day) to watch shadows move. Trees cast shadows by default; for a house, shed or fence, select it and turn on “Casts a shadow”. The shade map tints the ground by how much sun it gets.' },
+    { tab: 'layout', sel: '#year-panel', title: 'Shade through the year', body: 'Direct sun for each bed by month, whether your crops get enough light (with a Move button to fix it), which trees cost you the most sun, and the best spots for new beds.' },
+    { tab: 'calendar', sel: '#season-roadmap', title: 'Season: plan ahead', body: 'A Gantt chart of what to do and when: prep tasks, starting seeds, hardening off and planting. When a season ends, press “Plan next year” and your dates and checklist shift to the new year.' },
+    { tab: 'guide', sel: '#lib-search', title: 'Plants: library and problem solver', body: 'Look up any plant, or search the pest and disease list to match what you see on your plants to a likely cause and a fix.' },
+    { sel: '.appbar', title: 'Menu, theme and help', body: 'The ⋯ button opens plan setup, guided setup, backup export/import and reset. The moon/sun switches light and dark mode. The ? button brings you back here.' },
+    { title: 'You are ready', body: 'Tip: use Menu → Export plan now and then. Your data lives in this browser, so a backup file keeps it safe.' }
+  ];
+  H.idx = 0; H.active = false;
+
+  H.start = function (from) {
+    if (H.active) return;
+    if (APP.app && APP.app.sheet.isOpen) APP.app.sheet.close();
+    H.active = true; H.idx = from || 0; $('tour-root').hidden = false; doc.body.classList.add('touring');
+    H.render();
+  };
+  H.stop = function (markDone) {
+    if (!H.active) return; H.active = false; $('tour-root').hidden = true; doc.body.classList.remove('touring'); if (markDone !== false) H.markSeen();
+  };
+  H.go = function (delta) {
+    var next = H.idx + delta;
+    if (next < 0) return; if (next >= H.steps.length) { H.stop(); return; }
+    H.idx = next; H.render();
+  };
+  function visible(el) { return !!(el && el.getClientRects().length && global.getComputedStyle(el).visibility !== 'hidden'); }
+  H.render = function () {
+    var step = H.steps[H.idx], C = APP.controller, ready = !!APP.state.results;
+    if (step.tab && ready && APP.state.ui.activeTab !== step.tab) { C.activateTab(step.tab); global.scrollTo({ top: 0, behavior: 'instant' }); }
+    $('tour-count').textContent = 'Step ' + (H.idx + 1) + ' of ' + H.steps.length; $('tour-title').textContent = step.title; $('tour-body').textContent = step.body;
+    $('tour-dots').innerHTML = H.steps.map(function (_, i) { return '<i class="' + (i === H.idx ? 'on' : i < H.idx ? 'past' : '') + '"></i>'; }).join('');
+    $('tour-back').hidden = H.idx === 0; $('tour-next').textContent = H.idx === H.steps.length - 1 ? 'Finish' : 'Next'; $('tour-skip').hidden = H.idx === H.steps.length - 1;
+    // let the new view lay out, then position the spotlight
+    global.setTimeout(H.place, 60);
+  };
+  H.place = function () {
+    if (!H.active) return;
+    var step = H.steps[H.idx], spot = $('tour-spot'), card = $('tour-card'), el = step.sel ? doc.querySelector(step.sel) : null, vw = global.innerWidth, vh = global.innerHeight, nav = 92;
+    if (el && visible(el) && step.sel !== '.appbar') {
+      var r0 = el.getBoundingClientRect();
+      if (r0.top < 60 || r0.top > vh * .55) { global.scrollTo({ top: Math.max(0, global.scrollY + r0.top - 90), behavior: 'instant' }); }
+    } else if (step.sel === '.appbar') global.scrollTo({ top: 0, behavior: 'instant' });
+    if (!el || !visible(el)) { spot.style.display = 'none'; card.className = 'tour-card center'; card.style.cssText = ''; return; }
+    var r = el.getBoundingClientRect(), pad = 8, top = Math.max(8, r.top - pad), bottom = Math.min(vh - 8, r.bottom + pad), left = Math.max(8, r.left - pad), right = Math.min(vw - 8, r.right + pad);
+    spot.style.display = 'block'; spot.style.top = top + 'px'; spot.style.left = left + 'px'; spot.style.width = Math.max(40, right - left) + 'px'; spot.style.height = Math.max(40, bottom - top) + 'px';
+    card.className = 'tour-card'; card.style.cssText = '';
+    var cardH = card.offsetHeight || 190, below = vh - bottom - nav, above = top;
+    if (vw >= 700) { // wide screens: place beside/below/above the spotlight
+      card.style.width = '380px'; var x = Math.min(Math.max(12, left), vw - 392);
+      if (below >= cardH + 16) { card.style.top = (bottom + 14) + 'px'; card.style.left = x + 'px'; }
+      else if (above >= cardH + 16) { card.style.top = (top - cardH - 14) + 'px'; card.style.left = x + 'px'; }
+      else { card.style.bottom = '24px'; card.style.right = '24px'; }
+    } else { // phones: dock the card on whichever side the spotlight is not
+      card.classList.add('dock'); if ((top + bottom) / 2 > vh * .5) card.style.top = 'calc(env(safe-area-inset-top) + 12px)'; else card.style.bottom = (nav + 10) + 'px';
+    }
+  };
+
+  // ---------------------------------------------------------------- help sheet
+  H.topics = [
+    ['Getting started', 'Open Menu (⋯) → Guided setup. It asks for your location, household, planting area, crops and hens, then builds your beds, layout and plan. Frost dates are calculated from the last 10 years of weather at your location, and you can edit them.'],
+    ['Home: frost forecast and tasks', 'The frost card shows overnight lows for 16 nights. If a night is at or below 36°F it tells you when to bring in or cover tender plants (before sunset that day). Your tasks list below it covers prep, seed starting, planting and harvest; tap the circle to check one off.'],
+    ['Garden: beds and plants', 'Choose a month to see what is growing in each bed. Tap a plant bubble to open its sheet: planting-date finder (pick a date and it says if it is too early or late), companion graph, spacing, care, pests and your notes. “+ Add plant” puts a plant in that bed. Beds show their direct-sun hours.'],
+    ['Layout: placing beds, trees and buildings', 'Add objects with the toolbox and drag them. Select one to edit its size, rotation and height. Beds are linked to your plan: add, rename, resize or delete in either place and the other updates. Pin your address (Plan setup, or Pin property on the map) and press “Scan satellite & map data” to find real trees. “Show what the scan saw” colors the map so you can see what was counted. Missed some? Press “Fix scan” on the map, choose “These are trees” and tap the orange or violet areas (or “Not trees” to erase false ones); the scanner remembers your corrections for next time. You can also use Add tree for a single tree, and Trace building to outline your house.'],
+    ['Shadows and the shade map', 'Trees cast shadows by default. For any other object, select it and turn on “Casts a shadow”. Use the date and time controls, or Animate day. The shade map shows average sun for the whole year, the growing season, summer or winter, and the tree-growth slider shows how shade changes in future years.'],
+    ['Season and planning ahead', 'The Season tab has a Gantt chart of every step for the year: prep, seed starting, hardening off and planting, with your frost dates shaded. When a season ends, press “Plan next year” (Home or Season): your dates move forward and this year’s beds are saved so crop rotation is checked.'],
+    ['Plants and problems', 'The Plants tab has a library of every crop and a pest, disease and growing-problem list. Search by symptoms (for example “white powder”) to find likely causes and what to do.'],
+    ['Backup, install and your data', 'Everything is stored in this browser only. Use Menu → Export plan to save a backup file and Import plan to restore it. On a phone, use your browser’s “Add to Home Screen” to install the app; it works offline except for forecasts, maps and lookups.'],
+    ['Troubleshooting', 'No forecast or map? Check your internet connection and that your address or ZIP was looked up. Tree scan found nothing? Pin your property first and try the Loose setting. Page looks out of date after an update? Reload twice. To start over: Menu → Reset all data.']
+  ];
+  H.openSheet = function () {
+    var html = '<div class="sheet-head"><h2>Help</h2><p>Learn your way around, or take the guided tour.</p></div>' +
+      '<button type="button" class="button primary help-tour" data-help-tour>▶ Take the guided tour</button>' +
+      '<div class="help-list">' + H.topics.map(function (t) { return '<details class="help-item"><summary>' + U.escape(t[0]) + '</summary><p>' + U.escape(t[1]) + '</p></details>'; }).join('') + '</div>' +
+      '<div class="help-foot"><button type="button" class="button secondary" data-help-setup>Run guided setup again</button></div>';
+    APP.app.sheet.open(html, { cls: 'sheet-tall' });
+  };
+
+  // Offer the tour once, right after the first plan is built.
+  H.offer = function () {
+    if (H.seen() || H.active) return;
+    APP.app.sheet.open('<div class="offer"><div class="offer-ico">🌱</div><h2>Your plan is ready</h2><p>Want a one-minute tour of where everything is?</p><button type="button" class="button primary" data-help-tour>Show me around</button><button type="button" class="button secondary" data-help-skip>Not now</button></div>', { cls: 'sheet-menu' });
+  };
+
+  H.init = function () {
+    doc.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.closest('#btn-help') || t.closest('#btn-more-help')) { H.openSheet(); return; }
+      if (t.closest('[data-help-tour]')) { APP.app.sheet.close(); global.setTimeout(function () { H.start(0); }, 260); return; }
+      if (t.closest('[data-help-skip]')) { H.markSeen(); APP.app.sheet.close(); return; }
+      if (t.closest('[data-help-setup]')) { APP.app.sheet.close(); APP.controller.openOnboarding(); return; }
+      if (t.closest('#tour-next')) { H.go(1); return; }
+      if (t.closest('#tour-back')) { H.go(-1); return; }
+      if (t.closest('#tour-skip')) { H.stop(); return; }
+    });
+    doc.addEventListener('keydown', function (e) {
+      if (!H.active) return;
+      if (e.key === 'Escape') { e.stopPropagation(); H.stop(); } else if (e.key === 'ArrowRight' || e.key === 'Enter') H.go(1); else if (e.key === 'ArrowLeft') H.go(-1);
+    }, true);
+    global.addEventListener('resize', function () { if (H.active) H.place(); });
+    global.addEventListener('scroll', function () { if (H.active) global.requestAnimationFrame(H.place); }, { passive: true });
+  };
+}(window.APP, window));
+
+</script>
+  <script>
+(function (APP, global) {
+  'use strict';
+  /* Collapsible sections. Every panel / setup card that has a heading gets a chevron button; clicking the chevron (or the heading) folds the panel
+     down to just its title. Which sections are folded is remembered in localStorage ('homestead-fold'), per section.
+     Folding is done purely by a CSS class ('collapsed'), so nothing is removed from the page and the code that fills panels keeps working.
+     Also persists <details data-fold="…"> blocks (the tree-scan box and the legend). */
+  var C = APP.collapse = {}, doc = global.document, KEY = 'homestead-fold';
+  var DEFAULT_COLLAPSED = ['p:integrated-garden-planner-workflow'];          // sections that start folded until the user opens them
+  var SKIP = '.layout-toolbox, .layout-inspector';                          // always-visible tool panels
+  var state = {};
+  function load() { try { state = JSON.parse(global.localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; } }
+  function save() { try { global.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ } }
+  function slug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function keyOf(panel) { var h = panel.querySelector(':scope > .panel-heading h2, :scope > .panel-heading h3, :scope > .card-heading h2, :scope > .card-heading h3'); return panel.id || ('p:' + slug(h ? h.textContent : '')); }
+  function headingOf(panel) { return panel.querySelector(':scope > .panel-heading, :scope > .card-heading'); }
+
+  C.isCollapsed = function (panel) { return panel.classList.contains('collapsed'); };
+  C.set = function (panel, collapsed, persist) {
+    panel.classList.toggle('collapsed', collapsed);
+    var btn = panel.querySelector(':scope > .panel-heading > .fold-btn, :scope > .card-heading > .fold-btn'); if (btn) { btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true'); btn.setAttribute('aria-label', (collapsed ? 'Expand ' : 'Collapse ') + 'section'); }
+    if (persist !== false) { state[keyOf(panel)] = collapsed ? 1 : 0; save(); }
+    if (!collapsed) global.setTimeout(function () { if (APP.dom.mapView && panel.querySelector('#property-map')) APP.dom.mapView.map.invalidateSize(); global.dispatchEvent(new global.Event('resize')); }, 60);   // maps/charts need a nudge after being hidden
+  };
+  // Make sure an element is visible: open any folded section that contains it.
+  C.reveal = function (el) {
+    var p = el && el.closest ? el.closest('.panel.collapsed, .input-card.collapsed') : null, changed = false;
+    while (p) { C.set(p, false); changed = true; p = p.parentElement && p.parentElement.closest ? p.parentElement.closest('.panel.collapsed, .input-card.collapsed') : null; }
+    return changed;
+  };
+  // Fold or unfold every section on the screen that is currently showing.
+  C.all = function (collapsed) {
+    doc.querySelectorAll('.panel, .input-card').forEach(function (p) { if (p.matches(SKIP) || !headingOf(p) || !p.querySelector(':scope > .panel-heading > .fold-btn, :scope > .card-heading > .fold-btn')) return; if (p.getClientRects().length) C.set(p, collapsed); });
+  };
+
+  C.enhance = function (root) {
+    (root || doc).querySelectorAll('.panel, .input-card').forEach(function (panel) {
+      if (panel.dataset.foldReady || panel.matches(SKIP)) return; var head = headingOf(panel); if (!head) return;
+      panel.dataset.foldReady = '1'; head.classList.add('foldable-head');
+      var b = doc.createElement('button'); b.type = 'button'; b.className = 'fold-btn'; b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-label', 'Collapse section');
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; head.appendChild(b);
+      var k = keyOf(panel), saved = state[k]; C.set(panel, saved === undefined ? DEFAULT_COLLAPSED.indexOf(k) >= 0 : !!saved, false);
+    });
+    // persistent <details>
+    (root || doc).querySelectorAll('details[data-fold]').forEach(function (d) { var k = 'd:' + d.dataset.fold; if (state[k] !== undefined) d.open = !state[k]; });
+  };
+
+  C.init = function () {
+    load(); C.enhance();
+    doc.addEventListener('click', function (e) {
+      var t = e.target, btn = t.closest && t.closest('.fold-btn');
+      if (btn) { var p = btn.closest('.panel, .input-card'); if (p) C.set(p, !C.isCollapsed(p)); return; }
+      var head = t.closest && t.closest('.foldable-head');
+      if (head && !t.closest('button, a, input, select, textarea, label, .year-switch')) { var p2 = head.closest('.panel, .input-card'); if (p2) C.set(p2, !C.isCollapsed(p2)); return; }
+      var all = t.closest && t.closest('[data-fold-all]'); if (all) { C.all(all.dataset.foldAll === 'collapse'); if (APP.app && APP.app.sheet && APP.app.sheet.isOpen) APP.app.sheet.close(); return; }
+      // jump links (Setup section buttons etc.) should land on an open section
+      var jump = t.closest && t.closest('[data-scroll]'); if (jump) C.reveal(doc.getElementById(jump.dataset.scroll));
+    }, true);
+    doc.addEventListener('toggle', function (e) { var d = e.target; if (d && d.matches && d.matches('details[data-fold]')) { state['d:' + d.dataset.fold] = d.open ? 0 : 1; save(); } }, true);
+  };
+}(window.APP, window));
+
+</script>
+  <script>
+(function (APP, global) {
+  'use strict';
   APP.storage={};
   APP.storage.save=function(){try{global.localStorage.setItem(APP.config.storageKey,JSON.stringify({schemaVersion:APP.config.schemaVersion,inputs:APP.state.inputs}));return {ok:true};}catch(err){return {ok:false,error:err.message};}};
   APP.storage.load=function(){try{var raw=global.localStorage.getItem(APP.config.storageKey);if(!raw)return {ok:false,missing:true};var parsed=JSON.parse(raw);if(parsed.schemaVersion!==APP.config.schemaVersion)return {ok:false,error:'Saved plan uses a different schema version.'};return {ok:true,value:parsed.inputs};}catch(err){return {ok:false,error:err.message};}};
@@ -3375,7 +3831,7 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
     var catalog=APP.model.validateCatalog(APP.data.crops);
     APP.log(catalog.ok?'info':'error','Crop catalog self-check',catalog.rowCount+' rows; '+catalog.issues.length+' issues');
     var saved=APP.storage.load();if(saved.ok){APP.state.inputs=saved.value;APP.log('info','Loaded local plan','Browser storage');}else if(saved.error){APP.log('warn','Local plan not loaded',saved.error);}
-    C.normalizeInputs();C.reconcileBeds();C.renderInputs();C.bind();C.activateTab(APP.state.ui.activeTab);if(APP.state.inputs.setupComplete)C.generate('Initial plan');C.startExperience(saved.ok&&!!APP.state.inputs.setupComplete);APP.app.init();
+    C.normalizeInputs();C.reconcileBeds();C.renderInputs();C.bind();C.activateTab(APP.state.ui.activeTab);if(APP.state.inputs.setupComplete)C.generate('Initial plan');C.startExperience(saved.ok&&!!APP.state.inputs.setupComplete);APP.app.init();APP.help.init();APP.collapse.init();
   };
   C.normalizeInputs=function(){var i=APP.state.inputs,f=i.flock=i.flock||{};i.location=i.location||{};i.location.address=i.location.address||'';if(i.setupComplete===undefined)i.setupComplete=!!(i.beds&&i.beds.length||i.selectedCropIds&&i.selectedCropIds.length);i.assignments=i.assignments||{};i.cropOverrides=i.cropOverrides||{};i.plantings=i.plantings||[];i.harvests=i.harvests||[];i.plantNotes=i.plantNotes||{};i.taskStatus=i.taskStatus||{};i.soilPhByBed=i.soilPhByBed||{};i.gardens=i.gardens&&i.gardens.length?i.gardens:[{id:'garden-main',name:'Main Garden',type:'raised-beds'}];i.activeGardenId=i.activeGardenId||i.gardens[0].id;i.beds=i.beds||[];i.beds.forEach(function(bed){bed.gardenId=bed.gardenId||i.gardens[0].id;});i.selectedCropIds=i.selectedCropIds||[];i.year=U.num(i.year,APP.config.defaultYear);f.enabled=f.enabled!==false;f.acquisitionType=f.acquisitionType||'hens';f.currentBirds=f.currentBirds===undefined?Math.ceil(U.num(f.eggsPerWeekWanted,24)/Math.max(.1,U.num(f.eggsPerHenPerWeek,4.5))):f.currentBirds;f.currentAgeWeeks=f.currentAgeWeeks===undefined?(f.acquisitionType==='chicks'?1:f.acquisitionType==='pullets'?16:30):f.currentAgeWeeks;f.gardenIntegration=!!f.gardenIntegration;f.gardenVisitDays=Math.max(1,U.num(f.gardenVisitDays,14));f.manureRestDays=Math.max(90,U.num(f.manureRestDays,120));i.layout=i.layout||APP.layout.defaultState();i.layout.objects=i.layout.objects||[];i.layout.objects.forEach(function(object){if(object.type==='garden-bed'&&object.sunHours===undefined)object.sunHours=6;});i.layout.widthFt=Math.max(20,U.num(i.layout.widthFt,120));i.layout.lengthFt=Math.max(20,U.num(i.layout.lengthFt,80));APP.state.ui.activeTab=APP.state.ui.activeTab||'setup';APP.state.ui.selectedLayoutId=APP.state.ui.selectedLayoutId||((i.layout.objects[0]||{}).id||'');APP.state.ui.liveRecommendations=APP.state.ui.liveRecommendations||[];};
   C.renderInputs=function(){var i=APP.state.inputs,l=i.location,h=i.household,land=i.land,f=i.flock;
@@ -3468,16 +3924,16 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
   C.scanSurroundings=function(){
     var btn=D['btn-scan'],status=D['scan-status'],say=function(t,tone){APP.dom.text(status,t);status.className='network-status'+(tone?' '+tone:'');};
     if(C._scanBusy)return;C._scanBusy=true;btn.disabled=true;
-    var opts={margin:U.num(APP.dom.value(D['scan-margin'])),sensitivity:APP.dom.value(D['scan-sensitivity']),heightFt:U.num(APP.dom.value(D['scan-height']))};
+    var opts={margin:U.num(APP.dom.value(D['scan-margin'])),sensitivity:APP.dom.value(D['scan-sensitivity']),heightFt:U.num(APP.dom.value(D['scan-height'])),useTeach:!!D['scan-learn'].checked};
     APP.trees.scan(APP.state.inputs.layout,APP.state.inputs.location,opts,function(m){say(m,'busy');}).then(function(r){
-      C._yearKey=null;C._sunKey=null;C.renderLayout();C.saveLayout('Scanned real trees and buildings',r.trees+' crowns, '+r.buildings+' buildings, '+r.osmTrees+' mapped trees');
-      say('Found '+r.trees+' tree crowns from imagery ('+r.canopyPct+'% canopy)'+(r.buildings?', '+r.buildings+' buildings':'')+(r.osmTrees?', '+r.osmTrees+' mapped trees':'')+'. '+(r.osmOk?'':'OpenStreetMap was unreachable, so buildings are not included; add your house with Object type → House or building. ')+'Heights are estimates: select a tree to correct it, then drag your beds to their real spots on the map.','ok');
+      C._yearKey=null;C._sunKey=null;APP.state.ui.showScanMask=true;C.renderLayout();C.applyScanMask();C.saveLayout('Scanned real trees and buildings',r.trees+' crowns, '+r.buildings+' buildings, '+r.osmTrees+' mapped trees');
+      say('Found '+r.trees+' tree crowns from imagery ('+r.canopyPct+'% canopy)'+(r.buildings?', '+r.buildings+' buildings':'')+(r.osmTrees?', '+r.osmTrees+' mapped trees':'')+(r.taught&&(r.taught.added||r.taught.removed)?' Your corrections changed '+(r.taught.added+r.taught.removed)+' cells.':'')+'. '+(r.osmOk?'':'OpenStreetMap was unreachable, so buildings are not included; add your house with Object type → House or building. ')+'Heights are estimates. The colored preview on the map shows what was counted; if a tree is missing, use Add tree on the map. Then drag your beds to their real spots.','ok');
     }).catch(function(err){say(err.message||'The scan failed.','error');}).then(function(){C._scanBusy=false;btn.disabled=false;});
   };
   C.clearScanned=function(){var n=APP.trees.clear(APP.state.inputs.layout);C._yearKey=null;C._sunKey=null;C.renderLayout();C.saveLayout('Scanned objects removed',n+' objects');APP.dom.text(D['scan-status'],n?'Removed '+n+' scanned objects.':'No scanned objects to remove.');};
   C.bindSun=function(){
     APP.dom.on(D['sun-date'],'change',C.sunControlsChanged);APP.dom.on(D['sun-hour'],'input',C.sunControlsChanged);APP.dom.on(D['sun-show-shadows'],'change',C.sunControlsChanged);APP.dom.on(D['sun-presets'],'click',C.sunPreset);APP.dom.on(D['btn-sun-play'],'click',C.sunPlay);
-    APP.dom.on(D['btn-scan'],'click',C.scanSurroundings);APP.dom.on(D['btn-scan-clear'],'click',C.clearScanned);
+    APP.dom.on(D['btn-scan'],'click',C.scanSurroundings);APP.dom.on(D['btn-scan-mask'],'click',C.toggleScanMask);APP.dom.on(D['btn-scan-forget'],'click',C.forgetTeach);C.renderTeach();APP.dom.on(D['btn-scan-clear'],'click',C.clearScanned);
     APP.dom.on(D['tree-years'],'input',C.sunControlsChanged);
     APP.dom.on(D['shade-modes'],'click',function(e){var b=e.target.closest('[data-shade-mode]');if(!b)return;C.sunState().shadeMode=b.dataset.shadeMode;C.renderLayout();});
     global.document.addEventListener('click',function(e){
@@ -3584,7 +4040,7 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
     APP.dom.html(D['layout-inspector-content'],APP.layout.inspector(selected));APP.dom.html(D['layout-summary'],APP.layout.summary(layout));APP.dom.html(D['shade-report'],APP.views.shadeReport(sun.items,U.formatDate(sun.iso)));
     APP.dom.text(D['layout-scale-label'],layout.widthFt+' × '+layout.lengthFt+' ft · '+U.formatDate(sun.iso)+' · '+C.fmtHour(sun.hour)+' solar time'+(u.treeYears?' · trees +'+u.treeYears+' yrs':''));
     if(!APP.state.ui.layoutDrag){var inp=APP.state.inputs,sig=C._yearKey+'|'+JSON.stringify([inp.assignments,inp.selectedCropIds,inp.cropOverrides,APP.state.results&&APP.state.results.plan.cropRows.length]);if(sig!==C._yearShownSig){C._yearShownSig=sig;C.renderYear();}}
-    mapResult=APP.dom.renderPropertyMap(D['property-map'],APP.state.inputs.location,layout,{onMove:C.mapObjectMoved,onSelect:C.mapObjectSelected,onCenter:C.mapSetCenter,onTrace:C.mapTrace},APP.state.ui.selectedLayoutId,sun.shadows);APP.dom.text(D['property-map-status'],!mapResult.ok?mapResult.reason:(mapResult.placed?'Objects are drawn to scale around the property center, with the same shadows as the concept layout. Drag a label to move that object, or use Pin property to re-center.':'Click the map to place your property, or find an address in Setup. Use Pin property any time to re-center.'));
+    mapResult=APP.dom.renderPropertyMap(D['property-map'],APP.state.inputs.location,layout,{onMove:C.mapObjectMoved,onSelect:C.mapObjectSelected,onCenter:C.mapSetCenter,onTrace:C.mapTrace,onAddTree:C.mapAddTree,onBrush:C.brushClick,brushRadiusFt:function(){return (APP.state.ui.brush||{}).size||25;},brushColor:function(){return (APP.state.ui.brush||{}).mode==='notree'?'#fb7185':'#34d399';},onBrushState:C.brushState},APP.state.ui.selectedLayoutId,sun.shadows);APP.dom.text(D['property-map-status'],!mapResult.ok?mapResult.reason:(mapResult.placed?'Objects are drawn to scale around the property center, with the same shadows as the concept layout. Drag a label to move that object, or use Pin property to re-center.':'Click the map to place your property, or find an address in Setup. Use Pin property any time to re-center.'));
   };
   C.sunControlsChanged=function(){var u=C.sunState();u.sunDate=APP.dom.value(D['sun-date'])||u.sunDate;u.sunHour=U.num(APP.dom.value(D['sun-hour']),u.sunHour);u.showShadows=!!D['sun-show-shadows'].checked;u.treeYears=U.num(APP.dom.value(D['tree-years']),u.treeYears);C.renderLayout();};
   C.sunPreset=function(e){var name=APP.dom.targetData(e,'[data-sun-preset]','sunPreset');if(!name)return;var u=C.sunState(),year=U.num(APP.state.inputs.year,new Date().getFullYear());u.sunDate=name==='today'?U.isoDate(new Date()):APP.sun.keyDates(year)[name];C.renderLayout();};
@@ -3607,6 +4063,61 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
     layout.objects.push(obj);APP.state.ui.selectedLayoutId=obj.id;C._yearKey=null;C._sunKey=null;C.renderLayout();C.saveLayout('Building traced on map',obj.label+' '+obj.width+' × '+obj.height+' ft');
     C.message('','Added '+obj.label+' ('+Math.round(obj.width)+' × '+Math.round(obj.height)+' ft, 24 ft tall). Select it to set the real height; a one-story house is about 14 ft, two stories 24 ft.');
   };
+  // ---- Add a tree by clicking it on the map ----
+  C.mapAddTree=function(ll){
+    var layout=APP.state.inputs.layout,loc=APP.state.inputs.location,lat0=Number(loc.latitude),lon0=Number(loc.longitude),fl=364000*Math.max(.2,Math.cos(lat0*Math.PI/180)),
+      x=(ll.lng-lon0)*fl+layout.widthFt/2,y=-(ll.lat-lat0)*364000+layout.lengthFt/2;
+    if(x<0||y<0||x>layout.widthFt||y>layout.lengthFt){C.message('warn','That spot is outside your site box. Make the site bigger (Layout, Site width/depth) or scan with a wider margin, then add the tree.');return;}
+    C._pendingTree={x:x,y:y};var last=APP.state.ui.lastTree||{height:35,crown:18,foliage:'deciduous',again:true};
+    APP.app.sheet.open('<div class="sheet-head"><h2>Add a tree</h2><p>Tell us roughly how big it is. You can change it later.</p></div><div class="addtree-form">'+
+      '<label>Height · ft<input id="addtree-height" type="number" min="5" max="120" step="1" value="'+U.escape(last.height)+'"></label>'+
+      '<label>Crown width · ft<input id="addtree-crown" type="number" min="4" max="80" step="1" value="'+U.escape(last.crown)+'"></label>'+
+      '<label>Foliage<select id="addtree-foliage"><option value="deciduous"'+(last.foliage==='deciduous'?' selected':'')+'>Deciduous (leafs out May–Oct)</option><option value="evergreen"'+(last.foliage==='evergreen'?' selected':'')+'>Evergreen (shade all year)</option></select></label>'+
+      '<label class="check"><input id="addtree-again" type="checkbox"'+(last.again?' checked':'')+'> Add another tree after this one</label>'+
+      '<button type="button" class="button primary" data-addtree-confirm>Add tree</button></div>',{cls:'sheet-menu'});
+  };
+  C.confirmAddTree=function(){
+    var p=C._pendingTree;if(!p)return;var layout=APP.state.inputs.layout,height=U.clamp(U.num(APP.dom.value(document.getElementById('addtree-height')),35),5,120),crown=U.clamp(U.num(APP.dom.value(document.getElementById('addtree-crown')),18),4,80),
+      foliage=document.getElementById('addtree-foliage').value,again=!!document.getElementById('addtree-again').checked;
+    APP.state.ui.lastTree={height:height,crown:crown,foliage:foliage,again:again};C._pendingTree=null;
+    var n=layout.objects.filter(function(o){return APP.sun.isTree(o)&&!o.source;}).length+1,obj={id:U.uid('layout'),type:'tree',label:(foliage==='evergreen'?'Evergreen ':'Tree ')+n,x:U.round(p.x-crown/2,1),y:U.round(p.y-crown/2,1),width:crown,height:crown,rotation:0,heightFt:height,foliage:foliage};
+    layout.objects.push(obj);APP.state.ui.selectedLayoutId=obj.id;APP.app.sheet.close();C._yearKey=null;C._sunKey=null;C.renderLayout();C.saveLayout('Tree added on map',obj.label+' · '+height+' ft');
+    if(again&&APP.dom.mapView&&APP.dom.mapView.setAddTree)APP.dom.mapView.setAddTree(true);
+  };
+  // ---- Scan preview overlay (what the detector counted) ----
+  C.applyScanMask=function(){
+    var T=APP.trees.last,show=!!APP.state.ui.showScanMask&&!!T,btn=D['btn-scan-mask'];
+    if(btn){APP.dom.text(btn,show?'Hide scan preview':'Show what the scan saw');}APP.dom.show(D['scan-legend'],show);
+    if(!APP.dom.mapView)return;
+    if(!show){APP.dom.setScanOverlay(null);return;}
+    var box={widthFt:T.W,lengthFt:T.L},nw=APP.dom.geo.pointToLatLng(box,T.lat0,T.lon0,0,0),se=APP.dom.geo.pointToLatLng(box,T.lat0,T.lon0,T.W,T.L);
+    APP.dom.setScanOverlay(T.url,[[se[0],nw[1]],[nw[0],se[1]]]);
+  };
+  C.toggleScanMask=function(){
+    if(!APP.trees.last){C.message('warn','Run “Scan satellite & map data” first; the preview is built from the most recent scan.');return;}
+    APP.state.ui.showScanMask=!APP.state.ui.showScanMask;C.applyScanMask();
+  };
+  // ---- Fix the scan: paint over trees the scan missed (or false ones) ----
+  C.brushState=function(on){
+    var u=APP.state.ui;if(on&&!APP.trees.last){C.message('warn','Run “Scan satellite & map data” first; the brush corrects the most recent scan.');if(APP.dom.mapView&&APP.dom.mapView.setBrush)global.setTimeout(function(){APP.dom.mapView.setBrush(false);},0);return;}
+    if(on){u.brush=u.brush||{mode:'tree',size:25};if(!u.showScanMask){u.showScanMask=true;C.applyScanMask();}}
+    APP.dom.show(D['brush-panel'],!!on);C.syncBrushPanel();
+  };
+  C.syncBrushPanel=function(){var b=APP.state.ui.brush||{mode:'tree',size:25};global.document.querySelectorAll('[data-brush-mode]').forEach(function(e){e.classList.toggle('on',e.dataset.brushMode===b.mode);});global.document.querySelectorAll('[data-brush-size]').forEach(function(e){e.classList.toggle('on',Number(e.dataset.brushSize)===b.size);});};
+  C.brushClick=function(ll){
+    var T=APP.trees,last=T.last;if(!last)return;var layout=APP.state.inputs.layout,loc=APP.state.inputs.location,lat0=Number(loc.latitude),lon0=Number(loc.longitude),fl=364000*Math.max(.2,Math.cos(lat0*Math.PI/180)),
+      east=(ll.lng-lon0)*fl,south=-(ll.lat-lat0)*364000,b=APP.state.ui.brush||{mode:'tree',size:25};
+    var res=T.applyBrush(layout,last,east,south,b.size,b.mode,{heightFt:U.num(APP.dom.value(D['scan-height'])),foliage:'auto'});
+    if(!res.cells){C.message('',b.mode==='tree'?'Nothing to mark there: that area is already counted as trees.':'No counted trees there to remove.');global.setTimeout(function(){C.message('','');},2500);return;}
+    res.added.forEach(function(o){layout.objects.push(o);});
+    if(res.added.length)APP.state.ui.selectedLayoutId=res.added[res.added.length-1].id;
+    C._yearKey=null;C._sunKey=null;C.renderLayout();C.applyScanMask();C.renderTeach();
+    C.saveLayout('Scan corrected',(b.mode==='tree'?'marked '+res.added.length+' tree(s)':'removed '+res.removed+' tree(s)')+' · '+res.cells+' cells');
+    C.message('',b.mode==='tree'?'Marked '+res.added.length+' tree'+(res.added.length===1?'':'s')+' (heights are estimates; select one to edit). The scanner will remember this.':'Removed '+res.removed+' tree'+(res.removed===1?'':'s')+'. The scanner will remember this.');
+    global.setTimeout(function(){C.message('','');},3500);
+  };
+  C.renderTeach=function(){var t=APP.trees.teachLoad();APP.dom.text(D['scan-teach-count'],(t.pos.length||t.neg.length)?'Taught so far: '+t.pos.length+' tree and '+t.neg.length+' not-tree examples.':'No corrections taught yet.');};
+  C.forgetTeach=function(){if(!global.confirm('Forget everything you taught the tree scanner? Your trees stay; only the learned examples are cleared.'))return;APP.trees.teachClear();C.renderTeach();};
   C.mapSetCenter=function(lat,lon){var l=APP.state.inputs.location;l.latitude=U.round(lat,6);l.longitude=U.round(lon,6);l.locationName=l.locationName||'Pinned on map';C.renderLayout();C.saveLayout('Property pinned on map',l.latitude+', '+l.longitude);};
   C.syncMapObjects=function(){if(APP.dom.mapView&&APP.dom.mapView.fit)APP.dom.mapView.fit();};
   C.addLayoutObjectAt=function(type,x,y){
@@ -3644,6 +4155,22 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
     layout.objects.push(object);APP.state.ui.selectedLayoutId=object.id;C.renderLayout();C.saveLayout('Layout object added',object.label);
   };
   C.syncLayoutBeds=function(){var changed=C.reconcileBeds();C.renderLayout();C.saveLayout('Beds and layout synchronized',changed?'Changes applied':'Already in sync');C.message('',changed?'Beds and layout are now in sync.':'Beds and layout were already in sync (this now happens automatically).');};
+  C.resetLayout=function(){if(!global.confirm('Rebuild the layout from your plan’s beds and flock? Positions you set for beds, the coop and the run will be reset (scanned trees and your other objects are kept).'))return;C.buildLayout();C._yearKey=null;C._sunKey=null;C.renderLayout();C.saveLayout('Layout rebuilt from plan',APP.state.inputs.beds.length+' beds');};
+  C.resizeProperty=function(){
+    var layout=APP.state.inputs.layout;layout.widthFt=Math.max(20,U.num(APP.dom.value(D['layout-property-width']),layout.widthFt));layout.lengthFt=Math.max(20,U.num(APP.dom.value(D['layout-property-height']),layout.lengthFt));
+    layout.objects.forEach(function(o){o.x=U.clamp(U.num(o.x),0,Math.max(0,layout.widthFt-U.num(o.width)));o.y=U.clamp(U.num(o.y),0,Math.max(0,layout.lengthFt-U.num(o.height)));});
+    C.renderLayout();C.saveLayout('Property dimensions updated',layout.widthFt+' × '+layout.lengthFt+' ft');
+  };
+  C.layoutPointerDown=function(e){
+    var id=APP.dom.targetData(e,'[data-layout-object]','layoutObject');if(!id)return;var object=APP.state.inputs.layout.objects.find(function(o){return o.id===id;});if(!object)return;
+    APP.dom.prevent(e);APP.state.ui.selectedLayoutId=id;var point=APP.dom.relativePointer(e,D['layout-canvas']);APP.state.ui.layoutDrag={id:id,startX:point.x,startY:point.y,objectX:U.num(object.x),objectY:U.num(object.y),moved:false};C.renderLayout();
+  };
+  C.layoutPointerMove=function(e){
+    var drag=APP.state.ui.layoutDrag;if(!drag)return;var layout=APP.state.inputs.layout,object=layout.objects.find(function(o){return o.id===drag.id;});if(!object)return;
+    APP.dom.prevent(e);var point=APP.dom.relativePointer(e,D['layout-canvas']),nextX=drag.objectX+(point.x-drag.startX)*layout.widthFt,nextY=drag.objectY+(point.y-drag.startY)*layout.lengthFt;
+    object.x=U.round(U.clamp(nextX,0,Math.max(0,layout.widthFt-object.width)),1);object.y=U.round(U.clamp(nextY,0,Math.max(0,layout.lengthFt-object.height)),1);drag.moved=true;C.renderLayout();
+  };
+  C.layoutPointerUp=function(){var drag=APP.state.ui.layoutDrag;if(!drag)return;APP.state.ui.layoutDrag=null;if(drag.moved){C.renderLayout();C.saveLayout('Layout object moved',drag.id);}};
   C.layoutFieldChange=function(e){
     var field=APP.dom.targetData(e,'[data-layout-field]','layoutField'),layout=APP.state.inputs.layout,object=layout.objects.find(function(o){return o.id===APP.state.ui.selectedLayoutId;});if(!field||!object)return;
     var oldType=object.type;
@@ -3752,7 +4279,7 @@ html[data-theme="dark"] .fs-night.frost { background: #213752; } html[data-theme
     if(i.beds.length&&Math.abs(have-area)/Math.max(1,area)>.05&&!global.confirm('Your garden beds will be rebuilt to match '+area+' ft² of planting area. Any bed names, sizes and layout positions you set will be replaced. Continue?'))return;
     i.setupComplete=true;
     if(!i.beds.length||Math.abs(have-area)/Math.max(1,area)>.05)C.buildBeds(area);
-    C.buildLayout();C.renderInputs();C.closeOnboarding();C.activateTab('dashboard');APP.log('info','Guided setup completed',i.selectedCropIds.length+' crops · '+i.beds.length+' beds · '+(i.flock.enabled?'with hens':'no hens'));C.generate('Guided setup completed');
+    C.buildLayout();C.renderInputs();C.closeOnboarding();C.activateTab('dashboard');APP.log('info','Guided setup completed',i.selectedCropIds.length+' crops · '+i.beds.length+' beds · '+(i.flock.enabled?'with hens':'no hens'));C.generate('Guided setup completed');global.setTimeout(function(){if(APP.help)APP.help.offer();},1400);
   };
   // Beds are generated to fill the planting area the user entered: 4 ft wide, as long as needed (about 12 ft max).
   C.buildBeds=function(area){

@@ -23,7 +23,7 @@
     d.font.family = 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif'; d.font.size = 12;
     d.color = t.muted; d.borderColor = t.grid;
     d.animation = { duration: 700, easing: 'easeOutQuart' };
-    d.plugins.legend.labels.usePointStyle = true; d.plugins.legend.labels.pointStyle = 'circle'; d.plugins.legend.labels.boxWidth = 8; d.plugins.legend.labels.color = t.muted;
+    d.plugins.legend.labels.usePointStyle = true; d.plugins.legend.labels.pointStyle = 'circle'; d.plugins.legend.labels.boxWidth = 8; d.plugins.legend.labels.boxHeight = 8; d.plugins.legend.labels.padding = 14; d.plugins.legend.labels.font = { size: 12 }; d.plugins.legend.labels.color = t.muted;
     Object.assign(d.plugins.tooltip, { backgroundColor: t.panel, borderColor: t.border, borderWidth: 1, titleColor: t.text, bodyColor: t.muted, padding: 12, cornerRadius: 12, boxPadding: 5, usePointStyle: true });
   };
 
@@ -88,13 +88,21 @@
     return { type: 'bar', data: { labels: d.labels, datasets: datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'end' } }, scales: scales } };
   };
 
-  C.yearConfig = function (model) { C.refreshTheme();
+  C.yearConfig = function (model) {
+    C.refreshTheme();
     var t = C.theme, colors = [t.amber, t.teal, t.violet, t.sky, t.rose, t.lime, t.orange], a = model.analysis;
     var labels = a.dates.map(function (iso) { return U.formatDate(iso); });
-    var ds = model.beds.map(function (b, i) { return { label: b.label, data: b.series, borderColor: colors[i % colors.length], backgroundColor: colors[i % colors.length], borderWidth: 2.5, tension: .35, pointRadius: 0, pointHoverRadius: 5 }; });
-    ds.push({ label: 'Full sun (6 h)', data: labels.map(function () { return 6; }), borderColor: 'rgba(241,247,244,.55)', borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0, fill: false });
-    ds.push({ label: 'Part sun (4 h)', data: labels.map(function () { return 4; }), borderColor: 'rgba(251,113,133,.5)', borderDash: [2, 5], borderWidth: 1.5, pointRadius: 0, fill: false });
-    return { type: 'line', data: { labels: labels, datasets: ds }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'end' } }, scales: { x: axis({ grid: { display: false }, ticks: { color: t.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }), y: axis({ beginAtZero: true, suggestedMax: 14, title: { display: true, text: 'direct sun h/day', color: t.muted } }) } } };
+    var ds = model.beds.map(function (b, i) { return { label: b.label, data: b.series, borderColor: colors[i % colors.length], backgroundColor: colors[i % colors.length], borderWidth: 2.2, tension: .35, pointRadius: 0, pointHoverRadius: 5 }; });
+    ds.push({ label: 'Full sun (6 h)', data: labels.map(function () { return 6; }), borderColor: 'rgba(130,150,120,.8)', borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0, fill: false, isThreshold: true });
+    ds.push({ label: 'Part sun (4 h)', data: labels.map(function () { return 4; }), borderColor: 'rgba(220,110,100,.7)', borderDash: [2, 5], borderWidth: 1.5, pointRadius: 0, fill: false, isThreshold: true });
+    // Label the two threshold lines at the right edge instead of listing them in the legend.
+    var thresholdLabels = { id: 'thresholdLabels', afterDatasetsDraw: function (chart) {
+      var ctx = chart.ctx, y = chart.scales.y, area = chart.chartArea; ctx.save(); ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.textAlign = 'right';
+      [[6, 'full sun 6 h', 'rgba(130,150,120,1)'], [4, 'part sun 4 h', 'rgba(220,110,100,1)']].forEach(function (l) { ctx.fillStyle = l[2]; ctx.fillText(l[1], area.right - 4, y.getPixelForValue(l[0]) - 4); });
+      ctx.restore(); } };
+    return { type: 'line', plugins: [thresholdLabels], data: { labels: labels, datasets: ds }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'top', align: 'start', labels: { filter: function (item, data) { return !(data.datasets[item.datasetIndex] || {}).isThreshold; } } } },
+      scales: { x: axis({ grid: { display: false }, ticks: { color: t.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }), y: axis({ beginAtZero: true, suggestedMax: 14, title: { display: true, text: 'direct sun h/day', color: t.muted } }) } } };
   };
 
   C.render = function (name, context, config) { C.destroy(name); C.applyDefaults(); config.options = config.options || {}; config.options.animations = Object.assign({ colors: false }, config.options.animations); /* gradient fills cannot be tweened from a placeholder colour */ if (global.Chart && context) { instances[name] = new global.Chart(context, config); return true; } return false; };

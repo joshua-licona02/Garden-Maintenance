@@ -325,6 +325,10 @@
       if ((el = t.closest('[data-bed-month]'))) { A.bedMonth = Number(el.dataset.bedMonth); A._monthChosen = true; A.renderBeds(); return; }
       if ((el = t.closest('[data-add-to-bed]'))) { A.openAdd(el.dataset.addToBed); return; }
       if ((el = t.closest('[data-add-crop]'))) { A.addToBed(el.dataset.addCrop); return; }
+      if (t.closest('[data-addtree-confirm]')) { C().confirmAddTree(); return; }
+      if ((el = t.closest('[data-brush-mode]'))) { var bm = inputs && APP.state.ui; bm.brush = bm.brush || { mode: 'tree', size: 25 }; bm.brush.mode = el.dataset.brushMode; C().syncBrushPanel(); return; }
+      if ((el = t.closest('[data-brush-size]'))) { APP.state.ui.brush = APP.state.ui.brush || { mode: 'tree', size: 25 }; APP.state.ui.brush.size = Number(el.dataset.brushSize); C().syncBrushPanel(); return; }
+      if (t.closest('[data-brush-done]')) { if (APP.dom.mapView && APP.dom.mapView.setBrush) APP.dom.mapView.setBrush(false); return; }
       if ((el = t.closest('[data-home-task]'))) { A.completeTask(el.dataset.homeTask); return; }
       if ((el = t.closest('[data-road-done]'))) { A.completeTask(el.dataset.roadDone, true); return; }
       if ((el = t.closest('[data-road-all]'))) { A.showAllRoad = !A.showAllRoad; A.renderRoadmap(); return; }

@@ -6,7 +6,7 @@
     var catalog=APP.model.validateCatalog(APP.data.crops);
     APP.log(catalog.ok?'info':'error','Crop catalog self-check',catalog.rowCount+' rows; '+catalog.issues.length+' issues');
     var saved=APP.storage.load();if(saved.ok){APP.state.inputs=saved.value;APP.log('info','Loaded local plan','Browser storage');}else if(saved.error){APP.log('warn','Local plan not loaded',saved.error);}
-    C.normalizeInputs();C.reconcileBeds();C.renderInputs();C.bind();C.activateTab(APP.state.ui.activeTab);if(APP.state.inputs.setupComplete)C.generate('Initial plan');C.startExperience(saved.ok&&!!APP.state.inputs.setupComplete);APP.app.init();
+    C.normalizeInputs();C.reconcileBeds();C.renderInputs();C.bind();C.activateTab(APP.state.ui.activeTab);if(APP.state.inputs.setupComplete)C.generate('Initial plan');C.startExperience(saved.ok&&!!APP.state.inputs.setupComplete);APP.app.init();APP.help.init();APP.collapse.init();
   };
   C.normalizeInputs=function(){var i=APP.state.inputs,f=i.flock=i.flock||{};i.location=i.location||{};i.location.address=i.location.address||'';if(i.setupComplete===undefined)i.setupComplete=!!(i.beds&&i.beds.length||i.selectedCropIds&&i.selectedCropIds.length);i.assignments=i.assignments||{};i.cropOverrides=i.cropOverrides||{};i.plantings=i.plantings||[];i.harvests=i.harvests||[];i.plantNotes=i.plantNotes||{};i.taskStatus=i.taskStatus||{};i.soilPhByBed=i.soilPhByBed||{};i.gardens=i.gardens&&i.gardens.length?i.gardens:[{id:'garden-main',name:'Main Garden',type:'raised-beds'}];i.activeGardenId=i.activeGardenId||i.gardens[0].id;i.beds=i.beds||[];i.beds.forEach(function(bed){bed.gardenId=bed.gardenId||i.gardens[0].id;});i.selectedCropIds=i.selectedCropIds||[];i.year=U.num(i.year,APP.config.defaultYear);f.enabled=f.enabled!==false;f.acquisitionType=f.acquisitionType||'hens';f.currentBirds=f.currentBirds===undefined?Math.ceil(U.num(f.eggsPerWeekWanted,24)/Math.max(.1,U.num(f.eggsPerHenPerWeek,4.5))):f.currentBirds;f.currentAgeWeeks=f.currentAgeWeeks===undefined?(f.acquisitionType==='chicks'?1:f.acquisitionType==='pullets'?16:30):f.currentAgeWeeks;f.gardenIntegration=!!f.gardenIntegration;f.gardenVisitDays=Math.max(1,U.num(f.gardenVisitDays,14));f.manureRestDays=Math.max(90,U.num(f.manureRestDays,120));i.layout=i.layout||APP.layout.defaultState();i.layout.objects=i.layout.objects||[];i.layout.objects.forEach(function(object){if(object.type==='garden-bed'&&object.sunHours===undefined)object.sunHours=6;});i.layout.widthFt=Math.max(20,U.num(i.layout.widthFt,120));i.layout.lengthFt=Math.max(20,U.num(i.layout.lengthFt,80));APP.state.ui.activeTab=APP.state.ui.activeTab||'setup';APP.state.ui.selectedLayoutId=APP.state.ui.selectedLayoutId||((i.layout.objects[0]||{}).id||'');APP.state.ui.liveRecommendations=APP.state.ui.liveRecommendations||[];};
   C.renderInputs=function(){var i=APP.state.inputs,l=i.location,h=i.household,land=i.land,f=i.flock;
@@ -99,16 +99,16 @@
   C.scanSurroundings=function(){
     var btn=D['btn-scan'],status=D['scan-status'],say=function(t,tone){APP.dom.text(status,t);status.className='network-status'+(tone?' '+tone:'');};
     if(C._scanBusy)return;C._scanBusy=true;btn.disabled=true;
-    var opts={margin:U.num(APP.dom.value(D['scan-margin'])),sensitivity:APP.dom.value(D['scan-sensitivity']),heightFt:U.num(APP.dom.value(D['scan-height']))};
+    var opts={margin:U.num(APP.dom.value(D['scan-margin'])),sensitivity:APP.dom.value(D['scan-sensitivity']),heightFt:U.num(APP.dom.value(D['scan-height'])),useTeach:!!D['scan-learn'].checked};
     APP.trees.scan(APP.state.inputs.layout,APP.state.inputs.location,opts,function(m){say(m,'busy');}).then(function(r){
-      C._yearKey=null;C._sunKey=null;C.renderLayout();C.saveLayout('Scanned real trees and buildings',r.trees+' crowns, '+r.buildings+' buildings, '+r.osmTrees+' mapped trees');
-      say('Found '+r.trees+' tree crowns from imagery ('+r.canopyPct+'% canopy)'+(r.buildings?', '+r.buildings+' buildings':'')+(r.osmTrees?', '+r.osmTrees+' mapped trees':'')+'. '+(r.osmOk?'':'OpenStreetMap was unreachable, so buildings are not included; add your house with Object type → House or building. ')+'Heights are estimates: select a tree to correct it, then drag your beds to their real spots on the map.','ok');
+      C._yearKey=null;C._sunKey=null;APP.state.ui.showScanMask=true;C.renderLayout();C.applyScanMask();C.saveLayout('Scanned real trees and buildings',r.trees+' crowns, '+r.buildings+' buildings, '+r.osmTrees+' mapped trees');
+      say('Found '+r.trees+' tree crowns from imagery ('+r.canopyPct+'% canopy)'+(r.buildings?', '+r.buildings+' buildings':'')+(r.osmTrees?', '+r.osmTrees+' mapped trees':'')+(r.taught&&(r.taught.added||r.taught.removed)?' Your corrections changed '+(r.taught.added+r.taught.removed)+' cells.':'')+'. '+(r.osmOk?'':'OpenStreetMap was unreachable, so buildings are not included; add your house with Object type → House or building. ')+'Heights are estimates. The colored preview on the map shows what was counted; if a tree is missing, use Add tree on the map. Then drag your beds to their real spots.','ok');
     }).catch(function(err){say(err.message||'The scan failed.','error');}).then(function(){C._scanBusy=false;btn.disabled=false;});
   };
   C.clearScanned=function(){var n=APP.trees.clear(APP.state.inputs.layout);C._yearKey=null;C._sunKey=null;C.renderLayout();C.saveLayout('Scanned objects removed',n+' objects');APP.dom.text(D['scan-status'],n?'Removed '+n+' scanned objects.':'No scanned objects to remove.');};
   C.bindSun=function(){
     APP.dom.on(D['sun-date'],'change',C.sunControlsChanged);APP.dom.on(D['sun-hour'],'input',C.sunControlsChanged);APP.dom.on(D['sun-show-shadows'],'change',C.sunControlsChanged);APP.dom.on(D['sun-presets'],'click',C.sunPreset);APP.dom.on(D['btn-sun-play'],'click',C.sunPlay);
-    APP.dom.on(D['btn-scan'],'click',C.scanSurroundings);APP.dom.on(D['btn-scan-clear'],'click',C.clearScanned);
+    APP.dom.on(D['btn-scan'],'click',C.scanSurroundings);APP.dom.on(D['btn-scan-mask'],'click',C.toggleScanMask);APP.dom.on(D['btn-scan-forget'],'click',C.forgetTeach);C.renderTeach();APP.dom.on(D['btn-scan-clear'],'click',C.clearScanned);
     APP.dom.on(D['tree-years'],'input',C.sunControlsChanged);
     APP.dom.on(D['shade-modes'],'click',function(e){var b=e.target.closest('[data-shade-mode]');if(!b)return;C.sunState().shadeMode=b.dataset.shadeMode;C.renderLayout();});
     global.document.addEventListener('click',function(e){
@@ -215,7 +215,7 @@
     APP.dom.html(D['layout-inspector-content'],APP.layout.inspector(selected));APP.dom.html(D['layout-summary'],APP.layout.summary(layout));APP.dom.html(D['shade-report'],APP.views.shadeReport(sun.items,U.formatDate(sun.iso)));
     APP.dom.text(D['layout-scale-label'],layout.widthFt+' × '+layout.lengthFt+' ft · '+U.formatDate(sun.iso)+' · '+C.fmtHour(sun.hour)+' solar time'+(u.treeYears?' · trees +'+u.treeYears+' yrs':''));
     if(!APP.state.ui.layoutDrag){var inp=APP.state.inputs,sig=C._yearKey+'|'+JSON.stringify([inp.assignments,inp.selectedCropIds,inp.cropOverrides,APP.state.results&&APP.state.results.plan.cropRows.length]);if(sig!==C._yearShownSig){C._yearShownSig=sig;C.renderYear();}}
-    mapResult=APP.dom.renderPropertyMap(D['property-map'],APP.state.inputs.location,layout,{onMove:C.mapObjectMoved,onSelect:C.mapObjectSelected,onCenter:C.mapSetCenter,onTrace:C.mapTrace},APP.state.ui.selectedLayoutId,sun.shadows);APP.dom.text(D['property-map-status'],!mapResult.ok?mapResult.reason:(mapResult.placed?'Objects are drawn to scale around the property center, with the same shadows as the concept layout. Drag a label to move that object, or use Pin property to re-center.':'Click the map to place your property, or find an address in Setup. Use Pin property any time to re-center.'));
+    mapResult=APP.dom.renderPropertyMap(D['property-map'],APP.state.inputs.location,layout,{onMove:C.mapObjectMoved,onSelect:C.mapObjectSelected,onCenter:C.mapSetCenter,onTrace:C.mapTrace,onAddTree:C.mapAddTree,onBrush:C.brushClick,brushRadiusFt:function(){return (APP.state.ui.brush||{}).size||25;},brushColor:function(){return (APP.state.ui.brush||{}).mode==='notree'?'#fb7185':'#34d399';},onBrushState:C.brushState},APP.state.ui.selectedLayoutId,sun.shadows);APP.dom.text(D['property-map-status'],!mapResult.ok?mapResult.reason:(mapResult.placed?'Objects are drawn to scale around the property center, with the same shadows as the concept layout. Drag a label to move that object, or use Pin property to re-center.':'Click the map to place your property, or find an address in Setup. Use Pin property any time to re-center.'));
   };
   C.sunControlsChanged=function(){var u=C.sunState();u.sunDate=APP.dom.value(D['sun-date'])||u.sunDate;u.sunHour=U.num(APP.dom.value(D['sun-hour']),u.sunHour);u.showShadows=!!D['sun-show-shadows'].checked;u.treeYears=U.num(APP.dom.value(D['tree-years']),u.treeYears);C.renderLayout();};
   C.sunPreset=function(e){var name=APP.dom.targetData(e,'[data-sun-preset]','sunPreset');if(!name)return;var u=C.sunState(),year=U.num(APP.state.inputs.year,new Date().getFullYear());u.sunDate=name==='today'?U.isoDate(new Date()):APP.sun.keyDates(year)[name];C.renderLayout();};
@@ -238,6 +238,61 @@
     layout.objects.push(obj);APP.state.ui.selectedLayoutId=obj.id;C._yearKey=null;C._sunKey=null;C.renderLayout();C.saveLayout('Building traced on map',obj.label+' '+obj.width+' × '+obj.height+' ft');
     C.message('','Added '+obj.label+' ('+Math.round(obj.width)+' × '+Math.round(obj.height)+' ft, 24 ft tall). Select it to set the real height; a one-story house is about 14 ft, two stories 24 ft.');
   };
+  // ---- Add a tree by clicking it on the map ----
+  C.mapAddTree=function(ll){
+    var layout=APP.state.inputs.layout,loc=APP.state.inputs.location,lat0=Number(loc.latitude),lon0=Number(loc.longitude),fl=364000*Math.max(.2,Math.cos(lat0*Math.PI/180)),
+      x=(ll.lng-lon0)*fl+layout.widthFt/2,y=-(ll.lat-lat0)*364000+layout.lengthFt/2;
+    if(x<0||y<0||x>layout.widthFt||y>layout.lengthFt){C.message('warn','That spot is outside your site box. Make the site bigger (Layout, Site width/depth) or scan with a wider margin, then add the tree.');return;}
+    C._pendingTree={x:x,y:y};var last=APP.state.ui.lastTree||{height:35,crown:18,foliage:'deciduous',again:true};
+    APP.app.sheet.open('<div class="sheet-head"><h2>Add a tree</h2><p>Tell us roughly how big it is. You can change it later.</p></div><div class="addtree-form">'+
+      '<label>Height · ft<input id="addtree-height" type="number" min="5" max="120" step="1" value="'+U.escape(last.height)+'"></label>'+
+      '<label>Crown width · ft<input id="addtree-crown" type="number" min="4" max="80" step="1" value="'+U.escape(last.crown)+'"></label>'+
+      '<label>Foliage<select id="addtree-foliage"><option value="deciduous"'+(last.foliage==='deciduous'?' selected':'')+'>Deciduous (leafs out May–Oct)</option><option value="evergreen"'+(last.foliage==='evergreen'?' selected':'')+'>Evergreen (shade all year)</option></select></label>'+
+      '<label class="check"><input id="addtree-again" type="checkbox"'+(last.again?' checked':'')+'> Add another tree after this one</label>'+
+      '<button type="button" class="button primary" data-addtree-confirm>Add tree</button></div>',{cls:'sheet-menu'});
+  };
+  C.confirmAddTree=function(){
+    var p=C._pendingTree;if(!p)return;var layout=APP.state.inputs.layout,height=U.clamp(U.num(APP.dom.value(document.getElementById('addtree-height')),35),5,120),crown=U.clamp(U.num(APP.dom.value(document.getElementById('addtree-crown')),18),4,80),
+      foliage=document.getElementById('addtree-foliage').value,again=!!document.getElementById('addtree-again').checked;
+    APP.state.ui.lastTree={height:height,crown:crown,foliage:foliage,again:again};C._pendingTree=null;
+    var n=layout.objects.filter(function(o){return APP.sun.isTree(o)&&!o.source;}).length+1,obj={id:U.uid('layout'),type:'tree',label:(foliage==='evergreen'?'Evergreen ':'Tree ')+n,x:U.round(p.x-crown/2,1),y:U.round(p.y-crown/2,1),width:crown,height:crown,rotation:0,heightFt:height,foliage:foliage};
+    layout.objects.push(obj);APP.state.ui.selectedLayoutId=obj.id;APP.app.sheet.close();C._yearKey=null;C._sunKey=null;C.renderLayout();C.saveLayout('Tree added on map',obj.label+' · '+height+' ft');
+    if(again&&APP.dom.mapView&&APP.dom.mapView.setAddTree)APP.dom.mapView.setAddTree(true);
+  };
+  // ---- Scan preview overlay (what the detector counted) ----
+  C.applyScanMask=function(){
+    var T=APP.trees.last,show=!!APP.state.ui.showScanMask&&!!T,btn=D['btn-scan-mask'];
+    if(btn){APP.dom.text(btn,show?'Hide scan preview':'Show what the scan saw');}APP.dom.show(D['scan-legend'],show);
+    if(!APP.dom.mapView)return;
+    if(!show){APP.dom.setScanOverlay(null);return;}
+    var box={widthFt:T.W,lengthFt:T.L},nw=APP.dom.geo.pointToLatLng(box,T.lat0,T.lon0,0,0),se=APP.dom.geo.pointToLatLng(box,T.lat0,T.lon0,T.W,T.L);
+    APP.dom.setScanOverlay(T.url,[[se[0],nw[1]],[nw[0],se[1]]]);
+  };
+  C.toggleScanMask=function(){
+    if(!APP.trees.last){C.message('warn','Run “Scan satellite & map data” first; the preview is built from the most recent scan.');return;}
+    APP.state.ui.showScanMask=!APP.state.ui.showScanMask;C.applyScanMask();
+  };
+  // ---- Fix the scan: paint over trees the scan missed (or false ones) ----
+  C.brushState=function(on){
+    var u=APP.state.ui;if(on&&!APP.trees.last){C.message('warn','Run “Scan satellite & map data” first; the brush corrects the most recent scan.');if(APP.dom.mapView&&APP.dom.mapView.setBrush)global.setTimeout(function(){APP.dom.mapView.setBrush(false);},0);return;}
+    if(on){u.brush=u.brush||{mode:'tree',size:25};if(!u.showScanMask){u.showScanMask=true;C.applyScanMask();}}
+    APP.dom.show(D['brush-panel'],!!on);C.syncBrushPanel();
+  };
+  C.syncBrushPanel=function(){var b=APP.state.ui.brush||{mode:'tree',size:25};global.document.querySelectorAll('[data-brush-mode]').forEach(function(e){e.classList.toggle('on',e.dataset.brushMode===b.mode);});global.document.querySelectorAll('[data-brush-size]').forEach(function(e){e.classList.toggle('on',Number(e.dataset.brushSize)===b.size);});};
+  C.brushClick=function(ll){
+    var T=APP.trees,last=T.last;if(!last)return;var layout=APP.state.inputs.layout,loc=APP.state.inputs.location,lat0=Number(loc.latitude),lon0=Number(loc.longitude),fl=364000*Math.max(.2,Math.cos(lat0*Math.PI/180)),
+      east=(ll.lng-lon0)*fl,south=-(ll.lat-lat0)*364000,b=APP.state.ui.brush||{mode:'tree',size:25};
+    var res=T.applyBrush(layout,last,east,south,b.size,b.mode,{heightFt:U.num(APP.dom.value(D['scan-height'])),foliage:'auto'});
+    if(!res.cells){C.message('',b.mode==='tree'?'Nothing to mark there: that area is already counted as trees.':'No counted trees there to remove.');global.setTimeout(function(){C.message('','');},2500);return;}
+    res.added.forEach(function(o){layout.objects.push(o);});
+    if(res.added.length)APP.state.ui.selectedLayoutId=res.added[res.added.length-1].id;
+    C._yearKey=null;C._sunKey=null;C.renderLayout();C.applyScanMask();C.renderTeach();
+    C.saveLayout('Scan corrected',(b.mode==='tree'?'marked '+res.added.length+' tree(s)':'removed '+res.removed+' tree(s)')+' · '+res.cells+' cells');
+    C.message('',b.mode==='tree'?'Marked '+res.added.length+' tree'+(res.added.length===1?'':'s')+' (heights are estimates; select one to edit). The scanner will remember this.':'Removed '+res.removed+' tree'+(res.removed===1?'':'s')+'. The scanner will remember this.');
+    global.setTimeout(function(){C.message('','');},3500);
+  };
+  C.renderTeach=function(){var t=APP.trees.teachLoad();APP.dom.text(D['scan-teach-count'],(t.pos.length||t.neg.length)?'Taught so far: '+t.pos.length+' tree and '+t.neg.length+' not-tree examples.':'No corrections taught yet.');};
+  C.forgetTeach=function(){if(!global.confirm('Forget everything you taught the tree scanner? Your trees stay; only the learned examples are cleared.'))return;APP.trees.teachClear();C.renderTeach();};
   C.mapSetCenter=function(lat,lon){var l=APP.state.inputs.location;l.latitude=U.round(lat,6);l.longitude=U.round(lon,6);l.locationName=l.locationName||'Pinned on map';C.renderLayout();C.saveLayout('Property pinned on map',l.latitude+', '+l.longitude);};
   C.syncMapObjects=function(){if(APP.dom.mapView&&APP.dom.mapView.fit)APP.dom.mapView.fit();};
   C.addLayoutObjectAt=function(type,x,y){
@@ -275,6 +330,22 @@
     layout.objects.push(object);APP.state.ui.selectedLayoutId=object.id;C.renderLayout();C.saveLayout('Layout object added',object.label);
   };
   C.syncLayoutBeds=function(){var changed=C.reconcileBeds();C.renderLayout();C.saveLayout('Beds and layout synchronized',changed?'Changes applied':'Already in sync');C.message('',changed?'Beds and layout are now in sync.':'Beds and layout were already in sync (this now happens automatically).');};
+  C.resetLayout=function(){if(!global.confirm('Rebuild the layout from your plan’s beds and flock? Positions you set for beds, the coop and the run will be reset (scanned trees and your other objects are kept).'))return;C.buildLayout();C._yearKey=null;C._sunKey=null;C.renderLayout();C.saveLayout('Layout rebuilt from plan',APP.state.inputs.beds.length+' beds');};
+  C.resizeProperty=function(){
+    var layout=APP.state.inputs.layout;layout.widthFt=Math.max(20,U.num(APP.dom.value(D['layout-property-width']),layout.widthFt));layout.lengthFt=Math.max(20,U.num(APP.dom.value(D['layout-property-height']),layout.lengthFt));
+    layout.objects.forEach(function(o){o.x=U.clamp(U.num(o.x),0,Math.max(0,layout.widthFt-U.num(o.width)));o.y=U.clamp(U.num(o.y),0,Math.max(0,layout.lengthFt-U.num(o.height)));});
+    C.renderLayout();C.saveLayout('Property dimensions updated',layout.widthFt+' × '+layout.lengthFt+' ft');
+  };
+  C.layoutPointerDown=function(e){
+    var id=APP.dom.targetData(e,'[data-layout-object]','layoutObject');if(!id)return;var object=APP.state.inputs.layout.objects.find(function(o){return o.id===id;});if(!object)return;
+    APP.dom.prevent(e);APP.state.ui.selectedLayoutId=id;var point=APP.dom.relativePointer(e,D['layout-canvas']);APP.state.ui.layoutDrag={id:id,startX:point.x,startY:point.y,objectX:U.num(object.x),objectY:U.num(object.y),moved:false};C.renderLayout();
+  };
+  C.layoutPointerMove=function(e){
+    var drag=APP.state.ui.layoutDrag;if(!drag)return;var layout=APP.state.inputs.layout,object=layout.objects.find(function(o){return o.id===drag.id;});if(!object)return;
+    APP.dom.prevent(e);var point=APP.dom.relativePointer(e,D['layout-canvas']),nextX=drag.objectX+(point.x-drag.startX)*layout.widthFt,nextY=drag.objectY+(point.y-drag.startY)*layout.lengthFt;
+    object.x=U.round(U.clamp(nextX,0,Math.max(0,layout.widthFt-object.width)),1);object.y=U.round(U.clamp(nextY,0,Math.max(0,layout.lengthFt-object.height)),1);drag.moved=true;C.renderLayout();
+  };
+  C.layoutPointerUp=function(){var drag=APP.state.ui.layoutDrag;if(!drag)return;APP.state.ui.layoutDrag=null;if(drag.moved){C.renderLayout();C.saveLayout('Layout object moved',drag.id);}};
   C.layoutFieldChange=function(e){
     var field=APP.dom.targetData(e,'[data-layout-field]','layoutField'),layout=APP.state.inputs.layout,object=layout.objects.find(function(o){return o.id===APP.state.ui.selectedLayoutId;});if(!field||!object)return;
     var oldType=object.type;
@@ -383,7 +454,7 @@
     if(i.beds.length&&Math.abs(have-area)/Math.max(1,area)>.05&&!global.confirm('Your garden beds will be rebuilt to match '+area+' ft² of planting area. Any bed names, sizes and layout positions you set will be replaced. Continue?'))return;
     i.setupComplete=true;
     if(!i.beds.length||Math.abs(have-area)/Math.max(1,area)>.05)C.buildBeds(area);
-    C.buildLayout();C.renderInputs();C.closeOnboarding();C.activateTab('dashboard');APP.log('info','Guided setup completed',i.selectedCropIds.length+' crops · '+i.beds.length+' beds · '+(i.flock.enabled?'with hens':'no hens'));C.generate('Guided setup completed');
+    C.buildLayout();C.renderInputs();C.closeOnboarding();C.activateTab('dashboard');APP.log('info','Guided setup completed',i.selectedCropIds.length+' crops · '+i.beds.length+' beds · '+(i.flock.enabled?'with hens':'no hens'));C.generate('Guided setup completed');global.setTimeout(function(){if(APP.help)APP.help.offer();},1400);
   };
   // Beds are generated to fill the planting area the user entered: 4 ft wide, as long as needed (about 12 ft max).
   C.buildBeds=function(area){

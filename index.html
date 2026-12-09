@@ -137,6 +137,7 @@
   <header class="appbar">
     <div class="appbar-main"><p id="appbar-sub" class="appbar-sub">Your homestead</p><h1 id="appbar-title">Home</h1></div>
     <div class="appbar-actions">
+      <button id="btn-help" class="icon-btn" type="button" aria-label="Help and guided tour" title="Help and guided tour"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 1.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.1" fill="currentColor"/></svg></button>
       <button id="btn-theme" class="icon-btn" type="button" aria-label="Switch between light and dark mode" title="Light / dark mode">
         <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 21.2 15a.6.6 0 0 0-.7-.8z"/></svg>
         <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
@@ -524,22 +525,7 @@
       </label>
       <button id="btn-layout-add" class="button primary full" type="button">Add object</button>
       <button id="btn-layout-sync-beds" class="button secondary full" type="button">Sync plan garden beds</button>
-      <div class="scan-box">
-        <h3>Find my real trees &amp; buildings</h3>
-        <p class="hint">Pin your property first. This reads satellite imagery to outline tree crowns, and OpenStreetMap for buildings, then places them at their real positions so they shade your beds. Nothing is uploaded; only map tiles are requested. If your house isn&rsquo;t found, use <b>Trace building</b> on the map (three corner clicks).</p>
-        <label>Also scan around the property
-          <select id="scan-margin"><option value="0">Property only</option><option value="40" selected>+40 ft (close neighbors)</option><option value="80">+80 ft</option><option value="120">+120 ft (tall woods nearby)</option></select>
-        </label>
-        <label>Tree detection
-          <select id="scan-sensitivity"><option value="strict">Strict (dark, dense canopy only)</option><option value="normal" selected>Normal</option><option value="loose">Loose (also lighter foliage)</option></select>
-        </label>
-        <label>Tree height guess
-          <select id="scan-height"><option value="0" selected>Auto (from crown size)</option><option value="20">20 ft</option><option value="30">30 ft</option><option value="45">45 ft</option><option value="60">60 ft</option></select>
-        </label>
-        <button id="btn-scan" class="button primary full" type="button">Scan satellite &amp; map data</button>
-        <button id="btn-scan-clear" class="button secondary full" type="button">Remove scanned objects</button>
-        <p id="scan-status" class="network-status" role="status" aria-live="polite"></p>
-      </div>
+      <button class="button secondary full scan-jump" type="button" data-scroll="property-map-panel">🌳 Find my trees &amp; buildings ↓</button>
       <div class="layout-property-fields">
         <label>Site width · ft<input id="layout-property-width" type="number" min="20" max="2000" step="5"></label>
         <label>Site depth · ft<input id="layout-property-height" type="number" min="20" max="2000" step="5"></label>
@@ -560,6 +546,46 @@
           <p>Drag objects across the grid. Select an object to edit its name, size, position, and rotation.</p>
         </div>
         <div id="layout-summary" class="layout-summary"></div>
+      </section>
+      <section id="property-map-panel" class="panel property-map-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">ADDRESS MAP</p><h3>Overhead property reference</h3><p>Use the address lookup in Setup, then drag labeled markers to record approximate real-world positions.</p></div>
+          <button id="btn-map-sync" class="button secondary compact" type="button">Fit map to property</button>
+        </div>
+              <details class="scan-box scan-inline" data-fold="scan">
+          <summary><strong>Find my real trees &amp; buildings</strong><span>scan satellite imagery and map data</span></summary>
+          <p class="hint">Pin your property first (Pin property on the map, or use your address in Plan setup). The scan reads satellite imagery to outline tree crowns and OpenStreetMap for buildings, then places them at their real positions so they shade your beds. Nothing is uploaded; only map tiles are requested. Missed one? Use <b>Add tree</b> on the map, or <b>Trace building</b> for your house.</p>
+          <div class="scan-grid">
+            <label>Also scan around the property
+              <select id="scan-margin"><option value="0">Property only</option><option value="40" selected>+40 ft (close neighbors)</option><option value="80">+80 ft</option><option value="120">+120 ft (tall woods nearby)</option><option value="180">+180 ft (far neighbors)</option><option value="250">+250 ft (very far, slower)</option></select>
+            </label>
+            <label>Tree detection
+              <select id="scan-sensitivity"><option value="strict">Strict (dark, dense canopy only)</option><option value="normal" selected>Normal</option><option value="loose">Loose (also lighter foliage)</option><option value="veryloose">Very loose (may count some lawn)</option></select>
+            </label>
+            <label>Tree height guess
+              <select id="scan-height"><option value="0" selected>Auto (from crown size)</option><option value="20">20 ft</option><option value="30">30 ft</option><option value="45">45 ft</option><option value="60">60 ft</option></select>
+            </label>
+          </div>
+          <div class="scan-actions">
+            <button id="btn-scan" class="button primary" type="button">Scan satellite &amp; map data</button>
+            <button id="btn-scan-mask" class="button secondary" type="button">Show what the scan saw</button>
+            <button id="btn-scan-clear" class="button secondary" type="button">Remove scanned objects</button>
+          </div>
+          <label class="check scan-learn-row"><input id="scan-learn" type="checkbox" checked> Learn from my corrections</label>
+        <p class="hint scan-teach"><span id="scan-teach-count">No corrections taught yet.</span> <button id="btn-scan-forget" class="text-button" type="button">Forget what I taught</button></p>
+        <p id="scan-status" class="network-status" role="status" aria-live="polite"></p>
+          <div id="scan-legend" class="scan-legend" hidden><span><i class="lg-green"></i>Counted as tree canopy</span><span><i class="lg-orange"></i>Dark, not counted (evergreen? shadow?)</span><span><i class="lg-violet"></i>Green but smooth or bright (lawn? young leaves?)</span><small>Missing a tree? Pick <b>Add tree</b> on the map, or re-scan with a looser setting or wider margin.</small></div>
+        </details>
+        <div class="map-wrap">
+          <div id="property-map" class="property-map" aria-label="Address-centered overhead property map"></div>
+          <div id="brush-panel" class="brush-panel" hidden role="group" aria-label="Fix the scan">
+            <div class="bp-modes"><button type="button" class="bp-btn on" data-brush-mode="tree">✓ These are trees</button><button type="button" class="bp-btn" data-brush-mode="notree">✗ Not trees</button></div>
+            <div class="bp-sizes"><span>Brush</span><button type="button" class="bp-size" data-brush-size="12">S</button><button type="button" class="bp-size on" data-brush-size="25">M</button><button type="button" class="bp-size" data-brush-size="45">L</button><button type="button" class="bp-size" data-brush-size="70">XL</button></div>
+            <button type="button" class="bp-done" data-brush-done>Done</button>
+            <p class="bp-hint">Tap the map where orange or violet areas are really trees (or green ones are not).</p>
+          </div>
+        </div>
+        <div id="property-map-status" class="map-status">Enter and find an address in Setup to center this map.</div>
       </section>
       <section class="panel sun-studio">
         <div class="panel-heading">
@@ -612,14 +638,6 @@
           <div><h4 class="year-h">Best spots for new things</h4><div id="year-spots"></div></div>
         </div>
       </section>
-      <section class="panel property-map-panel">
-        <div class="panel-heading">
-          <div><p class="eyebrow">ADDRESS MAP</p><h3>Overhead property reference</h3><p>Use the address lookup in Setup, then drag labeled markers to record approximate real-world positions.</p></div>
-          <button id="btn-map-sync" class="button secondary compact" type="button">Fit map to property</button>
-        </div>
-        <div id="property-map" class="property-map" aria-label="Address-centered overhead property map"></div>
-        <div id="property-map-status" class="map-status">Enter and find an address in Setup to center this map.</div>
-      </section>
       <section class="panel">
         <div class="panel-heading"><div><p class="eyebrow">SUN & SHADE</p><h3>Garden-bed shade review</h3><p>Simulated from object heights and your latitude: direct-sun hours per bed in winter, at the equinox and in summer, which objects shade each bed, and which crops fit.</p></div></div>
         <div id="shade-report" class="shade-report"></div>
@@ -647,10 +665,28 @@
     </section>
   </div>
 
+  <div id="tour-root" class="tour-root" hidden>
+    <div class="tour-block"></div>
+    <div id="tour-spot" class="tour-spot"></div>
+    <section id="tour-card" class="tour-card" role="dialog" aria-live="polite" aria-label="Guided tour">
+      <p id="tour-count" class="tour-count"></p>
+      <h3 id="tour-title"></h3>
+      <p id="tour-body"></p>
+      <div id="tour-dots" class="tour-dots"></div>
+      <div class="tour-actions">
+        <button id="tour-skip" type="button" class="text-button">Skip tour</button>
+        <span><button id="tour-back" type="button" class="button secondary">Back</button><button id="tour-next" type="button" class="button primary">Next</button></span>
+      </div>
+    </section>
+  </div>
+
   <div id="more-holder" hidden>
     <div id="more-content" class="more-content">
       <div class="sheet-head"><h2>Menu</h2><p><span id="save-status" class="status-pill">Local draft</span></p></div>
       <div class="more-list">
+        <button type="button" class="more-row" id="btn-more-help"><span class="mi">❓</span><span><strong>Help &amp; guided tour</strong><small>How to use the app, step by step</small></span></button>
+        <button type="button" class="more-row" data-fold-all="collapse"><span class="mi">🗂️</span><span><strong>Collapse all sections</strong><small>Fold every panel on this page to its title</small></span></button>
+        <button type="button" class="more-row" data-fold-all="expand"><span class="mi">📂</span><span><strong>Expand all sections</strong><small>Open every panel on this page</small></span></button>
         <button type="button" class="more-row" data-more-tab="setup"><span class="mi">⚙️</span><span><strong>Plan setup</strong><small>Location, household, land, crops, beds and hens</small></span></button>
         <button type="button" class="more-row" id="btn-guided-setup"><span class="mi">🧭</span><span><strong>Guided setup</strong><small>Walk through your answers again</small></span></button>
         <button type="button" class="more-row" data-more-tab="activity"><span class="mi">🧾</span><span><strong>Activity log</strong><small>Plan runs, warnings, imports and exports</small></span></button>
@@ -681,6 +717,8 @@
   <script src="js/08-tables.js"></script>
   <script src="js/09-views.js"></script>
   <script src="js/09-app.js"></script>
+  <script src="js/09-help.js"></script>
+  <script src="js/09-collapse.js"></script>
   <script src="js/10-storage.js"></script>
   <script src="js/99-controller.js"></script>
 

@@ -48,7 +48,7 @@
   };
 
   // ---------------- Canopy detection ----------------
-  var SENS = { strict: { lum: 82, tex: 20 }, normal: { lum: 102, tex: 15 }, loose: { lum: 124, tex: 11 } };
+  var SENS = { strict: { lum: 82, tex: 20 }, normal: { lum: 102, tex: 15 }, loose: { lum: 124, tex: 11 }, veryloose: { lum: 150, tex: 8 } };
   function distanceTransform(mask, cols, rows) {
     var d = new Float32Array(cols * rows), INF = 1e6, i, x, y, v;
     for (i = 0; i < d.length; i++) d[i] = mask[i] ? INF : 0;
@@ -58,37 +58,85 @@
       if (x < cols - 1) v = Math.min(v, d[i + 1] + 1); if (y < rows - 1) { v = Math.min(v, d[i + cols] + 1); if (x < cols - 1) v = Math.min(v, d[i + cols + 1] + 1.414); if (x > 0) v = Math.min(v, d[i + cols - 1] + 1.414); } d[i] = v; }
     return d;
   }
+  // Circle packing: repeatedly drop the biggest circle that fits inside the mask. Returns crowns in feet from the grid's top-left corner.
+  T.pack = function (maskIn, cols, rows, lum, cell, opts) {
+    opts = opts || {};
+    var m = maskIn.slice(), minR = Math.max(2, (opts.minDiameterFt || 8) / 2 / cell), maxR = (opts.maxDiameterFt || 34) / 2 / cell, cap = opts.max || 300, trees = [], guard = 0, i;
+    while (trees.length < cap && guard++ < cap * 3) {
+      var dt = distanceTransform(m, cols, rows), best = 0, bi = -1;
+      for (i = 0; i < dt.length; i++) if (dt[i] > best) { best = dt[i]; bi = i; }
+      if (bi < 0 || best < minR) break;
+      var bx = bi % cols, by = Math.floor(bi / cols), rad = Math.min(best, maxR) * 1.08, avgR = Math.min(best, maxR), yy, xx, sum = 0, cnt = 0;
+      for (yy = Math.max(0, Math.floor(by - rad - 1)); yy <= Math.min(rows - 1, Math.ceil(by + rad + 1)); yy++) for (xx = Math.max(0, Math.floor(bx - rad - 1)); xx <= Math.min(cols - 1, Math.ceil(bx + rad + 1)); xx++) if ((xx - bx) * (xx - bx) + (yy - by) * (yy - by) <= rad * rad) m[yy * cols + xx] = 0;
+      for (yy = Math.max(0, Math.floor(by - avgR)); yy <= Math.min(rows - 1, Math.ceil(by + avgR)); yy++) for (xx = Math.max(0, Math.floor(bx - avgR)); xx <= Math.min(cols - 1, Math.ceil(bx + avgR)); xx++) if ((xx - bx) * (xx - bx) + (yy - by) * (yy - by) <= avgR * avgR) { sum += lum[yy * cols + xx]; cnt++; }
+      trees.push({ cx: (bx + .5) * cell, cy: (by + .5) * cell, d: 2 * avgR * cell, lum: cnt ? sum / cnt : 100 });
+    }
+    return trees;
+  };
+
+  // ---------------- Learning from corrections ----------------
+  // Cells you confirm as trees (or reject) are stored as small colour/texture samples in this browser. On the next scan each cell is compared with
+  // those samples (nearest neighbour): clearly like a confirmed tree -> counted; clearly like a rejected area -> not counted.
+  var TEACH_KEY = 'homestead-tree-teach';
+  T.teach = null;
+  T.teachLoad = function () {
+    if (T.teach) return T.teach;
+    try { var j = JSON.parse(global.localStorage.getItem(TEACH_KEY) || 'null'); T.teach = j && j.pos && j.neg ? j : { pos: [], neg: [] }; } catch (e) { T.teach = { pos: [], neg: [] }; }
+    return T.teach;
+  };
+  T.teachSave = function () { try { global.localStorage.setItem(TEACH_KEY, JSON.stringify(T.teach)); } catch (e) { /* storage unavailable */ } };
+  T.teachClear = function () { T.teach = { pos: [], neg: [] }; T.teachSave(); };
+  function norm(r, g, b, l, sd) { return [r / 255, g / 255, b / 255, l / 255, Math.min(sd, 60) / 60 * 0.8]; }
+  function addSample(list, f) { var s = [Math.round(f[0]), Math.round(f[1]), Math.round(f[2]), Math.round(f[3]), Math.round(f[4] * 10) / 10]; if (list.length < 700) list.push(s); else list[Math.floor(Math.random() * 700)] = s; }
+  function nearest(samples, f) { var best = 9, k, d, s; for (k = 0; k < samples.length; k++) { s = samples[k]; d = Math.sqrt((s[0] - f[0]) * (s[0] - f[0]) + (s[1] - f[1]) * (s[1] - f[1]) + (s[2] - f[2]) * (s[2] - f[2]) + (s[3] - f[3]) * (s[3] - f[3]) + (s[4] - f[4]) * (s[4] - f[4])); if (d < best) best = d; } return best; }
+
   T.detect = function (layout, lat0, lon0, img, opts) {
     opts = opts || {};
-    var cell = 2, cols = Math.ceil(layout.widthFt / cell), rows = Math.ceil(layout.lengthFt / cell), s = SENS[opts.sensitivity] || SENS.normal,
-      mask = new Uint8Array(cols * rows), lum = new Float32Array(cols * rows), x, y, i, canopyCells = 0;
+    var cell = 2, cols = Math.ceil(layout.widthFt / cell), rows = Math.ceil(layout.lengthFt / cell), s = SENS[opts.sensitivity] || SENS.normal, N = cols * rows,
+      mask = new Uint8Array(N), cls = new Uint8Array(N), lum = new Float32Array(N), feat = new Float32Array(N * 5), valid = new Uint8Array(N), x, y, i, canopyCells = 0, assist = opts.sensitivity !== 'strict';
     function px(ftx, fty) { var ll = toLatLng(layout, lat0, lon0, ftx, fty), w = toWorld(ll[0], ll[1]); return [w[0] - img.originX, w[1] - img.originY]; }
     for (y = 0; y < rows; y++) for (x = 0; x < cols; x++) {
       var p = px((x + .5) * cell, (y + .5) * cell), cx = Math.round(p[0]), cy = Math.round(p[1]);
       if (cx < 1 || cy < 1 || cx >= img.width - 1 || cy >= img.height - 1) continue;
       var r = 0, g = 0, b = 0, ls = [], dx, dy, k;
       for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) { k = ((cy + dy) * img.width + cx + dx) * 4; r += img.data[k]; g += img.data[k + 1]; b += img.data[k + 2]; ls.push(.299 * img.data[k] + .587 * img.data[k + 1] + .114 * img.data[k + 2]); }
-      r /= 9; g /= 9; b /= 9; var l = ls.reduce(function (a, v) { return a + v; }, 0) / 9, sd = Math.sqrt(ls.reduce(function (a, v) { return a + (v - l) * (v - l); }, 0) / 9);
-      i = y * cols + x; lum[i] = l;
-      if (g > r * 1.03 && g > b * 1.06 && g > 28 && (l < s.lum || sd > s.tex)) { mask[i] = 1; canopyCells++; }
+      r /= 9; g /= 9; b /= 9; var l = ls.reduce(function (a2, v) { return a2 + v; }, 0) / 9, sd = Math.sqrt(ls.reduce(function (a2, v) { return a2 + (v - l) * (v - l); }, 0) / 9);
+      i = y * cols + x; lum[i] = l; valid[i] = 1; feat[i * 5] = r; feat[i * 5 + 1] = g; feat[i * 5 + 2] = b; feat[i * 5 + 3] = l; feat[i * 5 + 4] = sd;
+      var green = g > r * 1.03 && g > b * 1.06 && g > 28, leafy = l < s.lum || sd > s.tex,
+        // Dark conifers look almost black and slightly blue-green from above: accept dark, textured cells that lean green (g >= r + 3, blue no more than ~10% above green).
+        darkConifer = assist && l < 78 && g >= r + 3 && g >= b * 0.9 && sd > 6;
+      if ((green && leafy) || darkConifer) { mask[i] = 1; canopyCells++; }
+      else if (l < 70 && sd > 5) cls[i] = 2;            // dark but not counted (possible evergreen, or just shadow / dark roof)
+      else if (green && !leafy) cls[i] = 3;              // green but smooth or bright (lawn, or light young foliage)
+    }
+    // Apply what the user has taught: clearly like a confirmed tree -> add; clearly like a rejected area -> remove.
+    var taught = { added: 0, removed: 0, pos: 0, neg: 0 }, teach = T.teachLoad();
+    taught.pos = teach.pos.length; taught.neg = teach.neg.length;
+    if (opts.useTeach !== false && (teach.pos.length >= 12 || teach.neg.length >= 12)) {
+      var P = teach.pos.map(function (q) { return norm(q[0], q[1], q[2], q[3], q[4]); }), Nn = teach.neg.map(function (q) { return norm(q[0], q[1], q[2], q[3], q[4]); }), usePos = P.length >= 12, useNeg = Nn.length >= 12;
+      for (i = 0; i < N; i++) {
+        if (!valid[i]) continue;
+        var f = norm(feat[i * 5], feat[i * 5 + 1], feat[i * 5 + 2], feat[i * 5 + 3], feat[i * 5 + 4]);
+        if (!mask[i]) { if (cls[i] !== 2 && cls[i] !== 3) continue; /* only promote near-misses, never plain pavement or bright lawn */ var dp = usePos ? nearest(P, f) : 9, dn = useNeg ? nearest(Nn, f) : 9; if (dp < 0.045 && dp < dn * 0.6) { mask[i] = 1; canopyCells++; taught.added++; } }
+        else if (useNeg) { var dn2 = nearest(Nn, f), dp2 = usePos ? nearest(P, f) : 9; if (dn2 < 0.04 && dn2 < dp2 * 0.6) { mask[i] = 0; canopyCells--; taught.removed++; } }
+      }
     }
     // Majority filter: drop specks, fill pinholes.
-    var m2 = new Uint8Array(mask.length);
+    var m2 = new Uint8Array(N);
     for (y = 1; y < rows - 1; y++) for (x = 1; x < cols - 1; x++) { var n = 0, dy2, dx2; for (dy2 = -1; dy2 <= 1; dy2++) for (dx2 = -1; dx2 <= 1; dx2++) if ((dx2 || dy2) && mask[(y + dy2) * cols + x + dx2]) n++; m2[y * cols + x] = mask[y * cols + x] ? (n >= 3 ? 1 : 0) : (n >= 6 ? 1 : 0); }
-    // Greedy circle packing on the distance transform -> one circle per crown.
-    var minR = Math.max(2, (opts.minDiameterFt || 8) / 2 / cell), trees = [], cap = opts.max || 260, guard = 0;
-    while (trees.length < cap && guard++ < cap * 3) {
-      var dt = distanceTransform(m2, cols, rows), best = 0, bi = -1;
-      for (i = 0; i < dt.length; i++) if (dt[i] > best) { best = dt[i]; bi = i; }
-      if (bi < 0 || best < minR) break;
-      var bx = bi % cols, by = Math.floor(bi / cols), maxR = (opts.maxDiameterFt || 34) / 2 / cell, rad = Math.min(best, maxR) * 1.08, yy, xx;
-      for (yy = Math.max(0, Math.floor(by - rad - 1)); yy <= Math.min(rows - 1, Math.ceil(by + rad + 1)); yy++) for (xx = Math.max(0, Math.floor(bx - rad - 1)); xx <= Math.min(cols - 1, Math.ceil(bx + rad + 1)); xx++) if ((xx - bx) * (xx - bx) + (yy - by) * (yy - by) <= rad * rad) m2[yy * cols + xx] = 0;
-      var sum = 0, cnt = 0;
-      var avgR = Math.min(best, maxR); for (yy = Math.max(0, Math.floor(by - avgR)); yy <= Math.min(rows - 1, Math.ceil(by + avgR)); yy++) for (xx = Math.max(0, Math.floor(bx - avgR)); xx <= Math.min(cols - 1, Math.ceil(bx + avgR)); xx++) if ((xx - bx) * (xx - bx) + (yy - by) * (yy - by) <= avgR * avgR) { sum += lum[yy * cols + xx]; cnt++; }
-      trees.push({ cx: (bx + .5) * cell, cy: (by + .5) * cell, d: 2 * Math.min(best, maxR) * cell, lum: cnt ? sum / cnt : 100 });
-    }
-    return { trees: trees, canopyPct: Math.round(canopyCells / (cols * rows) * 100), cols: cols, rows: rows };
+    for (i = 0; i < N; i++) if (m2[i]) cls[i] = 1; else if (cls[i] === 1) cls[i] = 0;   // keep what was counted, for the preview overlay
+    var trees = T.pack(m2, cols, rows, lum, cell, opts);
+    return { trees: trees, canopyPct: Math.round(canopyCells / N * 100), cols: cols, rows: rows, cls: cls, cell: cell, lum: lum, feat: feat, taught: taught };
   };
+
+  // Colored picture of what the detector saw, one pixel per 2 ft cell: green = counted as canopy, orange = dark but not counted, violet = green but smooth/bright.
+  T.previewUrl = function (det) {
+    var cv = global.document.createElement('canvas'); cv.width = det.cols; cv.height = det.rows; var ctx = cv.getContext('2d'), img = ctx.createImageData(det.cols, det.rows), i, c;
+    var palette = { 1: [52, 211, 153, 150], 2: [251, 146, 60, 170], 3: [167, 139, 250, 120] };
+    for (i = 0; i < det.cls.length; i++) { c = palette[det.cls[i]]; if (c) { img.data[i * 4] = c[0]; img.data[i * 4 + 1] = c[1]; img.data[i * 4 + 2] = c[2]; img.data[i * 4 + 3] = c[3]; } }
+    ctx.putImageData(img, 0, 0); return cv.toDataURL('image/png');
+  };
+  T.last = null; // { url, lat0, lon0, W, L } of the most recent scan (kept in memory only)
 
   // ---------------- OpenStreetMap ----------------
   var MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
@@ -135,6 +183,49 @@
     return out;
   };
 
+  // ---------------- Correction brush ----------------
+  // Mark (mode 'tree') or un-mark (mode 'notree') the cells of the last scan around a spot. east/south are feet from the site center.
+  // Returns { cells, added: [layout objects], removed: n }. Your marks are also stored as teaching samples.
+  T.applyBrush = function (layout, last, east, south, radiusFt, mode, opts) {
+    opts = opts || {};
+    var cell = last.cell, cols = last.cols, rows = last.rows, gx = (east + last.W / 2) / cell, gy = (south + last.L / 2) / cell, rc = radiusFt / cell, x, y, i, changed = [],
+      teach = T.teachLoad(), out = { cells: 0, added: [], removed: 0 };
+    for (y = Math.max(0, Math.floor(gy - rc)); y <= Math.min(rows - 1, Math.ceil(gy + rc)); y++) for (x = Math.max(0, Math.floor(gx - rc)); x <= Math.min(cols - 1, Math.ceil(gx + rc)); x++) {
+      i = y * cols + x; if ((x - gx) * (x - gx) + (y - gy) * (y - gy) > rc * rc) continue;
+      if (mode === 'tree') { // skip cells that are already counted, and bright smooth ones (plain lawn) so painting over a mixed area only picks up foliage
+        if (last.cls[i] === 1 || (last.feat[i * 5 + 4] < 7 && last.feat[i * 5 + 3] >= 105)) continue;
+        changed.push(i);
+      } else if (last.cls[i] === 1) changed.push(i);
+    }
+    out.cells = changed.length; if (!changed.length) return out;
+    // remember examples (at most ~200 per click, spread out)
+    var step = Math.max(1, Math.floor(changed.length / 200)), list = mode === 'tree' ? teach.pos : teach.neg;
+    for (var k = 0; k < changed.length; k += step) { var q = changed[k] * 5; if (last.feat[q + 3] > 0) addSample(list, norm(last.feat[q], last.feat[q + 1], last.feat[q + 2], last.feat[q + 3], last.feat[q + 4]).map(function (v, j) { return j < 4 ? v * 255 : v / 0.8 * 60; })); }
+    T.teachSave();
+    if (mode === 'tree') {
+      var m = new Uint8Array(cols * rows); changed.forEach(function (c) { last.cls[c] = 1; m[c] = 1; });
+      var crowns = T.pack(m, cols, rows, last.lum, cell, { minDiameterFt: 6, maxDiameterFt: 34, max: 60 });
+      if (!crowns.length && changed.length >= 6) { var sx = 0, sy = 0; changed.forEach(function (c) { sx += c % cols; sy += Math.floor(c / cols); }); crowns.push({ cx: (sx / changed.length + .5) * cell, cy: (sy / changed.length + .5) * cell, d: Math.max(6, Math.min(30, Math.sqrt(changed.length) * cell * 1.1)), lum: last.lum[changed[0]] }); }
+      var existing = layout.objects.filter(function (o) { return APP.sun.isTree(o); });
+      crowns.forEach(function (c) {
+        var ce = c.cx - last.W / 2, cs = c.cy - last.L / 2, ox = ce + layout.widthFt / 2, oy = cs + layout.lengthFt / 2;
+        if (existing.some(function (o) { var ex = U.num(o.x) + U.num(o.width, 1) / 2, ey = U.num(o.y) + U.num(o.height, 1) / 2; return Math.hypot(ex - ox, ey - oy) < Math.max(U.num(o.width, 8), c.d) * 0.4; })) return;
+        var h = opts.heightFt > 0 ? opts.heightFt : U.clamp(10 + 1.2 * c.d, 15, 65), foliage = opts.foliage === 'evergreen' || opts.foliage === 'deciduous' ? opts.foliage : (c.lum < 62 ? 'evergreen' : 'deciduous');
+        out.added.push({ id: U.uid('mark'), type: 'tree', label: 'Tree (marked)', x: U.round(ox - c.d / 2, 1), y: U.round(oy - c.d / 2, 1), width: U.round(c.d, 1), height: U.round(c.d, 1), rotation: 0, heightFt: Math.round(h), foliage: foliage, marked: true });
+      });
+    } else {
+      changed.forEach(function (c) { last.cls[c] = 0; });
+      var keep = [], cx0 = east + layout.widthFt / 2, cy0 = south + layout.lengthFt / 2;
+      layout.objects.forEach(function (o) {
+        var removable = APP.sun.isTree(o) && (o.source === 'satellite' || o.marked), ex = U.num(o.x) + U.num(o.width, 1) / 2, ey = U.num(o.y) + U.num(o.height, 1) / 2;
+        if (removable && Math.hypot(ex - cx0, ey - cy0) <= radiusFt + U.num(o.width, 8) * 0.25) out.removed++; else keep.push(o);
+      });
+      layout.objects = keep;
+    }
+    last.url = T.previewUrl(last);
+    return out;
+  };
+
   // ---------------- Orchestration ----------------
   // Scan and merge into the layout. Existing scanned objects are replaced; your own objects are never touched.
   T.scan = function (layout, location, opts, progress) {
@@ -146,10 +237,12 @@
     return T.fetchImagery(layout, lat0, lon0).then(function (img) {
       progress('Detecting tree crowns…');
       var det = T.detect(layout, lat0, lon0, img, opts);
+      T.last = { url: T.previewUrl(det), lat0: lat0, lon0: lon0, W: layout.widthFt, L: layout.lengthFt, cols: det.cols, rows: det.rows, cell: det.cell, cls: det.cls, lum: det.lum, feat: det.feat };
       progress('Checking OpenStreetMap for buildings and mapped trees…');
       return T.fetchOsm(layout, lat0, lon0).then(function (osm) {
         var osmObjs = T.osmObjects(osm, layout, lat0, lon0), osmTrees = osmObjs.filter(function (o) { return o.type === 'tree'; }), buildings = osmObjs.filter(function (o) { return o.type === 'house'; }), user = layout.objects.filter(function (o) { return !T.isScanned(o); });
-        function inBox(o, x, y) { var w = U.num(o.width, 1), h = U.num(o.height, 1), cx = U.num(o.x) + w / 2, cy = U.num(o.y) + h / 2, r = Math.max(w, h) / 2 + 1; return Math.abs(x - cx) <= r && Math.abs(y - cy) <= r; }
+        // Skip a crown only if its center is really inside a bed/building footprint (rotated rectangle, 1 ft margin), not just near its bounding square.
+        function inBox(o, x, y) { var w = U.num(o.width, 1), h = U.num(o.height, 1), cx = U.num(o.x) + w / 2, cy = U.num(o.y) + h / 2, th = -U.num(o.rotation) * Math.PI / 180, dx = x - cx, dy = y - cy, u = dx * Math.cos(th) - dy * Math.sin(th), v = dx * Math.sin(th) + dy * Math.cos(th); return Math.abs(u) <= w / 2 + 1 && Math.abs(v) <= h / 2 + 1; }
         var blockers = user.filter(function (o) { return !APP.sun.isTree(o) && o.type !== 'fence'; }).concat(buildings), trees = [], skipped = 0;
         det.trees.forEach(function (t) {
           if (blockers.some(function (o) { return inBox(o, t.cx, t.cy); })) { skipped++; return; }
@@ -159,7 +252,7 @@
         });
         var all = buildings.concat(osmTrees, trees);
         all.forEach(function (o) { layout.objects.push(o); });
-        return { trees: trees.length, osmTrees: osmTrees.length, buildings: buildings.length, canopyPct: det.canopyPct, skipped: skipped, removed: removed, expanded: added, osmOk: !!osm, tiles: img.loaded + '/' + img.total };
+        return { taught: det.taught, trees: trees.length, osmTrees: osmTrees.length, buildings: buildings.length, canopyPct: det.canopyPct, skipped: skipped, removed: removed, expanded: added, osmOk: !!osm, tiles: img.loaded + '/' + img.total };
       });
     });
   };

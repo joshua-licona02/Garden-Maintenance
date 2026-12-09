@@ -36,6 +36,14 @@ Used from the browser, mostly when you press a button: OpenStreetMap (Nominatim,
 
 The app is structured to wrap with [Capacitor](https://capacitorjs.com/) (native iOS/Android shell around this web app). Building and submitting an iOS app requires macOS with Xcode and an Apple Developer account; from Windows, use a cloud Mac build service (for example GitHub Actions macOS runners, Codemagic or Ionic Appflow). Before submitting, add accounts/sync if you want data to follow users across devices, a privacy policy, and store screenshots.
 
+## Learn the code
+
+[`docs/CODE-GUIDE.md`](docs/CODE-GUIDE.md) is a lesson-by-lesson guide to how the app is built: what each file does, how data flows, and step-by-step recipes for common edits. Run `python tools/check.py` before committing to catch silent wiring mistakes.
+
+## Help inside the app
+
+The **?** button in the app bar opens Help and a guided tour of every screen.
+
 ## Source layout
 
 Scripts use the `window.APP` namespace (no modules). Load order is defined at the bottom of `index.html`. `styles.css` holds the original component styles; `app.css` holds the theme tokens, app shell and mobile-style views. Plant knowledge lives in `js/03-plants.js`, season logic in `js/04-season.js` and the app shell views in `js/09-app.js`.

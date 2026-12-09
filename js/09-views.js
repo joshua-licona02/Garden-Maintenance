@@ -71,7 +71,7 @@
   V.yearHeat=function(m){
     if(!m||!m.beds.length)return '<div class="empty-state">No beds yet.</div>';
     var head='<div class="yh-row yh-head"><span></span>'+V.monthLetters.map(function(l){return '<b>'+l+'</b>';}).join('')+'<b class="yh-avg">Avg</b></div>';
-    return '<div class="yh">'+head+m.beds.map(function(b){return '<div class="yh-row"><span title="'+U.escape(b.label)+'">'+U.escape(b.label)+'</span>'+b.monthly.map(function(h,i){return '<i style="background:'+V.sunColor(h)+'" title="'+U.escape(b.label+' · '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i]+': '+h+' h/day')+'"><em>'+(h>=10?Math.round(h):h)+'</em></i>';}).join('')+'<b class="yh-avg">'+b.year+'</b></div>';}).join('')+'</div><p class="hint">Color runs from deep blue (little sun) through teal (6 h, full-sun threshold) to yellow (10+ h). Hours are direct sun, after any off-site shade you entered.</p>';
+    return '<div class="yh-scroll"><div class="yh">'+head+m.beds.map(function(b){return '<div class="yh-row"><span title="'+U.escape(b.label)+'">'+U.escape(b.label)+'</span>'+b.monthly.map(function(h,i){return '<i style="background:'+V.sunColor(h)+'" title="'+U.escape(b.label+' · '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i]+': '+h+' h/day')+'"><em>'+(h>=10?Math.round(h):h)+'</em></i>';}).join('')+'<b class="yh-avg">'+b.year+'</b></div>';}).join('')+'</div></div><p class="hint">Color runs from deep blue (little sun) through teal (6 h, full-sun threshold) to yellow (10+ h). Hours are direct sun, after any off-site shade you entered.</p>';
   };
   V.yearCrops=function(rows){
     if(!rows.length)return '<div class="empty-state">Assign crops to beds in Crops &amp; beds to see light fit.</div>';
