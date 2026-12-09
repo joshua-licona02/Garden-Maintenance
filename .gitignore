@@ -9,3 +9,4 @@ __pycache__/
 # Firebase project settings (public repo): copy the *.example files and fill them in
 js/cloud-config.js
 .firebaserc
+.firebase/

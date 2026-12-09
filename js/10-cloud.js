@@ -5,19 +5,22 @@
      - The Firebase SDK is loaded only when a config is present, so the app stays fully offline-capable and fast without it.
      - Your plan is stored as ONE document: gardens/{uid} = { payload (JSON string), teach (JSON string), updatedAt, device }.
        Strings are used because Firestore does not allow nested arrays, which the plan contains.
-     - localStorage stays the working copy. Cloud is a mirror that is pushed (debounced) after every save and pulled on sign-in.
-     - Nothing is ever overwritten silently: if both sides changed, you are asked which to keep. */
+     - localStorage stays the working copy. Cloud is a mirror: the newest edit wins automatically, in both directions.
+       "Edited" means the plan CONTENT changed (compared by a hash), not merely that a save happened, so devices do not fight.
+     - Before a cloud copy replaces this device's plan, the old local plan is kept once under 'homestead-backup-before-sync'. */
   var K = APP.cloud = { ready: false, user: null, status: 'off' }, doc = global.document;
   var SDK = '10.12.2', SDK_FILES = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'];
-  var META = 'homestead-cloud-meta', TEACH = 'homestead-tree-teach', fb = null, db = null, timer = null, unsub = null, meta;
+  var META = 'homestead-cloud-meta', TEACH = 'homestead-tree-teach', BACKUP = 'homestead-backup-before-sync', fb = null, db = null, timer = null, unsub = null, meta, lastPayload = null, applying = false;
 
   function loadMeta() { try { meta = JSON.parse(global.localStorage.getItem(META) || '{}') || {}; } catch (e) { meta = {}; } if (!meta.device) { meta.device = 'd' + Math.random().toString(36).slice(2, 10); saveMeta(); } }
   function saveMeta() { try { global.localStorage.setItem(META, JSON.stringify(meta)); } catch (e) { /* storage unavailable */ } }
   function el(id) { return doc.getElementById(id); }
+  function hash(s) { var h = 5381, i; s = String(s || ''); for (i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return s.length + ':' + h; }
   function setStatus(s, text) { K.status = s; var n = el('cloud-status'); if (n) n.textContent = text || ''; var b = el('btn-cloud-label'); if (b) b.textContent = K.user ? 'Sign out' : 'Sign in with Google'; }
   function hasLocalPlan() { return !!(APP.state.inputs && APP.state.inputs.setupComplete); }
   function packLocal() { return { payload: JSON.stringify({ schemaVersion: APP.config.schemaVersion, inputs: APP.state.inputs }), teach: global.localStorage.getItem(TEACH) || '' }; }
   function ref() { return db.collection('gardens').doc(K.user.uid); }
+  function errText(e, fallback) { var c = e && e.code; return c === 'permission-denied' ? 'This Google account is not allowed (check Firestore rules)' : (fallback + (c ? ' (' + c + ')' : '')); }
 
   function loadSdk(cb) {
     if (global.firebase && global.firebase.firestore) { cb(); return; }
@@ -26,51 +29,63 @@
 
   // Replace the local copy with the cloud copy, then reload so the whole app starts from it.
   function applyCloud(d) {
+    if (applying) return;
     try {
       var parsed = JSON.parse(d.payload); if (parsed.schemaVersion !== APP.config.schemaVersion) { setStatus('error', 'Cloud copy is from a different app version'); return; }
+      applying = true;
+      var old = global.localStorage.getItem(APP.config.storageKey); if (old && hash(old) !== hash(d.payload)) { try { global.localStorage.setItem(BACKUP, old); } catch (e) { /* ignore */ } }
       global.localStorage.setItem(APP.config.storageKey, d.payload); if (d.teach) global.localStorage.setItem(TEACH, d.teach);
-      meta.lastSync = d.updatedAt; meta.localAt = d.updatedAt; saveMeta(); setStatus('ok', 'Loading your cloud plan…'); global.location.reload();
-    } catch (e) { setStatus('error', 'Cloud copy could not be read'); }
+      meta.lastSync = d.updatedAt; meta.localAt = d.updatedAt; meta.hash = hash(d.payload); saveMeta(); setStatus('ok', 'Loading the newest plan…'); global.location.reload();
+    } catch (e) { applying = false; setStatus('error', 'Cloud copy could not be read'); }
   }
   function push() {
     if (!K.user || !db) return; var p = packLocal(), now = Date.now();
     if (p.payload.length > 900000) { setStatus('error', 'Plan is too large to sync (over ~900 KB)'); return; }
     setStatus('sync', 'Saving to cloud…');
-    ref().set({ payload: p.payload, teach: p.teach, updatedAt: now, device: meta.device }).then(function () { meta.lastSync = now; meta.localAt = now; saveMeta(); setStatus('ok', 'Synced · ' + new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); })
-      .catch(function (e) { setStatus('error', e && e.code === 'permission-denied' ? 'This Google account is not allowed (check Firestore rules)' : 'Could not save to cloud'); });
+    ref().set({ payload: p.payload, teach: p.teach, updatedAt: now, device: meta.device }).then(function () { meta.lastSync = now; meta.hash = hash(p.payload); saveMeta(); setStatus('ok', 'Synced · ' + new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); })
+      .catch(function (e) { setStatus('error', errText(e, 'Could not save to cloud')); });
   }
-  K.schedule = function () { meta.localAt = Date.now(); saveMeta(); if (!K.user || !K.ready) return; global.clearTimeout(timer); timer = global.setTimeout(push, 2500); };
+  // Called after every local save. Only a real content change counts as an edit.
+  K.schedule = function () {
+    var p; try { p = JSON.stringify({ schemaVersion: APP.config.schemaVersion, inputs: APP.state.inputs }); } catch (e) { return; }
+    if (p === lastPayload) return; lastPayload = p;
+    meta.localAt = Date.now(); saveMeta(); if (!K.user || !K.ready) return; global.clearTimeout(timer); timer = global.setTimeout(push, 2500);
+  };
+
+  // Decide between the cloud document and this device. The newest edit wins; no prompt.
+  function reconcile(d) {
+    if (!d) { if (hasLocalPlan()) push(); else setStatus('ok', 'Signed in · nothing saved yet'); return; }
+    var local = packLocal(), lh = hash(local.payload), ch = hash(d.payload);
+    if (lh === ch) { meta.hash = ch; meta.lastSync = d.updatedAt; saveMeta(); setStatus('ok', 'Synced'); return; }
+    if (!hasLocalPlan()) { applyCloud(d); return; }
+    var localChanged = lh !== meta.hash, cloudChanged = ch !== meta.hash;
+    if (cloudChanged && !localChanged) { applyCloud(d); return; }
+    if (localChanged && !cloudChanged) { push(); return; }
+    // Both differ from the last sync (or this device never synced): newest edit wins.
+    if (!meta.hash && !meta.localAt) { // first time on this device with a plan of its own: keep one safety net
+      if (global.confirm('This device already has a plan, and so does your cloud account.\n\nOK = use the CLOUD plan (this device\'s plan is backed up).\nCancel = keep THIS device\'s plan and replace the cloud copy.\n\nThis question only appears once per device.')) applyCloud(d); else push();
+      return;
+    }
+    if (d.updatedAt >= (meta.localAt || 0)) applyCloud(d); else push();
+  }
+  function pull() { if (!K.user || !db || applying) return; ref().get().then(function (snap) { reconcile(snap.exists ? snap.data() : null); }).catch(function (e) { setStatus('error', errText(e, 'Could not reach the cloud')); }); }
+  K.pull = pull;
 
   function firstSync() {
-    setStatus('sync', 'Checking cloud…');
-    ref().get().then(function (snap) {
-      if (!snap.exists) { if (hasLocalPlan()) push(); else setStatus('ok', 'Signed in · nothing saved yet'); return; }
-      var d = snap.data(), localChanged = (meta.localAt || 0) > (meta.lastSync || 0), cloudChanged = d.updatedAt > (meta.lastSync || 0);
-      if (!hasLocalPlan()) { applyCloud(d); return; }
-      if (cloudChanged && !localChanged) { applyCloud(d); return; }
-      if (!cloudChanged && localChanged) { push(); return; }
-      if (!cloudChanged && !localChanged) { setStatus('ok', 'Synced'); return; }
-      var cloudDate = new Date(d.updatedAt).toLocaleString();
-      if (global.confirm('This device and the cloud both have a plan.\n\nOK = use the CLOUD copy (saved ' + cloudDate + ') and replace this device.\nCancel = keep THIS device and replace the cloud copy.')) applyCloud(d); else push();
-    }).catch(function (e) { setStatus('error', e && e.code === 'permission-denied' ? 'This Google account is not allowed (check Firestore rules)' : 'Could not reach the cloud'); });
-    // Live: if another device saves, offer to load it.
+    setStatus('sync', 'Checking cloud…'); pull();
     if (unsub) unsub();
+    // Live: another device saved. Apply it unless you are typing right now; then try again shortly.
     unsub = ref().onSnapshot(function (snap) {
       if (!snap.exists || snap.metadata.hasPendingWrites) return; var d = snap.data();
-      if (d.device !== meta.device && d.updatedAt > (meta.lastSync || 0) && K.ready) showBanner(d);
-    }, function () { /* offline or denied: the explicit status above covers it */ });
-  }
-  function showBanner(d) {
-    var b = el('cloud-banner'); if (!b) { b = doc.createElement('div'); b.id = 'cloud-banner'; b.className = 'cloud-banner'; b.setAttribute('role', 'status'); doc.body.appendChild(b); }
-    b.innerHTML = '<span>Newer plan saved on another device.</span><button type="button" class="cb-load">Load it</button><button type="button" class="cb-skip" aria-label="Dismiss">✕</button>';
-    b.querySelector('.cb-load').onclick = function () { if (global.confirm('Replace this device with the newer cloud copy? Unsynced changes here will be lost.')) applyCloud(d); };
-    b.querySelector('.cb-skip').onclick = function () { b.remove(); };
+      if (d.device === meta.device || hash(d.payload) === meta.hash) return;
+      (function tryApply(n) { var a = doc.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); if (typing && n < 20) { global.setTimeout(function () { tryApply(n + 1); }, 3000); } else { pull(); } }(0));
+    }, function () { /* offline or denied: the explicit status covers it */ });
   }
 
   K.signIn = function () {
-    if (!K.ready) { setStatus('error', 'Cloud sync is not set up (missing js/cloud-config.js)'); return; }
+    if (!K.ready) { setStatus('error', 'Cloud sync is still starting, or js/cloud-config.js is missing. Wait a moment and try again.'); return; }
     var p = new fb.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
-    fb.auth().signInWithRedirect(p).catch(function () { setStatus('error', 'Sign-in failed'); });
+    fb.auth().signInWithRedirect(p).catch(function (e) { setStatus('error', e && e.code === 'auth/unauthorized-domain' ? 'This address is not authorised for sign-in (add it in Firebase → Authentication → Settings)' : 'Sign-in failed (' + ((e && e.code) || 'unknown') + ')'); });
   };
   K.signOut = function () { if (unsub) { unsub(); unsub = null; } fb.auth().signOut(); };
   K.toggle = function () { if (K.user) { if (global.confirm('Sign out? Your plan stays on this device and in the cloud.')) K.signOut(); } else K.signIn(); };
@@ -81,14 +96,18 @@
     if (!cfg || !cfg.apiKey) { if (row) row.hidden = true; return; }       // not configured: feature stays invisible
     // Save hook: every existing save path calls APP.storage.save, so wrap it once.
     var orig = APP.storage.save; APP.storage.save = function () { var r = orig.apply(this, arguments); K.schedule(); return r; };
+    try { lastPayload = JSON.stringify({ schemaVersion: APP.config.schemaVersion, inputs: APP.state.inputs }); } catch (e) { lastPayload = null; }
     doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#btn-cloud')) K.toggle(); });
+    // Coming back to the app (phone unlocked, laptop tab focused): pull anything newer, and push anything unsaved.
+    doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'visible') pull(); else if (K.user && timer) { global.clearTimeout(timer); timer = null; push(); } });
+    global.addEventListener('online', pull);
     setStatus('off', 'Not signed in');
     loadSdk(function () {
       fb = global.firebase; var host = global.location.hostname, own = /\.(web\.app|firebaseapp\.com)$/.test(host);
       // Sign in through the site's own address when hosted on Firebase (needed for iPhone home-screen apps); otherwise use the default handler.
       fb.initializeApp(Object.assign({}, cfg, own ? { authDomain: global.location.host } : {}));
       db = fb.firestore(); try { fb.firestore().enablePersistence({ synchronizeTabs: true }).catch(function () { /* unsupported: fine */ }); } catch (e) { /* ignore */ }
-      fb.auth().getRedirectResult().catch(function (e) { setStatus('error', e && e.code === 'auth/unauthorized-domain' ? 'This address is not authorised for sign-in yet' : 'Sign-in did not complete'); });
+      fb.auth().getRedirectResult().catch(function (e) { setStatus('error', e && e.code === 'auth/unauthorized-domain' ? 'This address is not authorised for sign-in yet' : 'Sign-in did not complete (' + ((e && e.code) || 'unknown') + ')'); });
       fb.auth().onAuthStateChanged(function (u) {
         K.user = u || null; K.ready = true;
         if (u) { setStatus('sync', 'Signed in as ' + (u.email || 'you')); firstSync(); } else { setStatus('off', 'Not signed in'); }
