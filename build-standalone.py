@@ -13,7 +13,9 @@ html = (root / "index.html").read_text(encoding="utf-8")
 
 # Inline the stylesheet.
 css = (root / "styles.css").read_text(encoding="utf-8")
+css2 = (root / "app.css").read_text(encoding="utf-8")
 html = html.replace('<link rel="stylesheet" href="styles.css">', "<style>\n" + css + "\n</style>")
+html = html.replace('<link rel="stylesheet" href="app.css">', "<style>\n" + css2 + "\n</style>")
 
 # Inline local scripts (keeps order).
 def inline(match):
@@ -24,6 +26,7 @@ html = re.sub(r'<script src="(js/[^"]+)"></script>', inline, html)
 
 # Manifest/icon links don't work from a lone file; remove the manifest link.
 html = html.replace('<link rel="manifest" href="manifest.json">', "")
+html = re.sub(r'\s*<script>if \("serviceWorker" in navigator.*?</script>', "", html, flags=re.S)
 
 out = root / "homestead-planner-standalone.html"
 out.write_text(html, encoding="utf-8")

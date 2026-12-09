@@ -18,12 +18,17 @@
     return plantings.some(function(p){var c=APP.data.crops.find(function(x){return x.id===p.cropId;});return p.bedId===bedId&&p.year>=min&&p.year<year&&c&&c.family===family;});
   };
   M.assignBeds=function(rows,beds,priorAssignments,plantings,year){
-    var capacity={},out={};beds.forEach(function(b){capacity[b.id]=M.bedArea(b);});
+    var capacity={},out={},sun=M.sunByBed||{};beds.forEach(function(b){capacity[b.id]=M.bedArea(b);});
     rows.slice().sort(function(a,b){return b.areaSqFt-a.areaSqFt;}).forEach(function(row){
       var preferred=priorAssignments[row.cropId],choices=beds.slice().sort(function(a,b){
         var ac=M.rotationConflict(a.id,row.family,year,plantings)?1:0,bc=M.rotationConflict(b.id,row.family,year,plantings)?1:0;
-        if(ac!==bc)return ac-bc;return capacity[b.id]-capacity[a.id];
-      }),chosen=preferred&&capacity[preferred]>=Math.min(row.areaSqFt,capacity[preferred])?preferred:(choices[0]?choices[0].id:'');
+        if(ac!==bc)return ac-bc;
+        var sa=sun[a.id],sb=sun[b.id];
+        if(sa!==undefined&&sb!==undefined&&Math.abs(sa-sb)>.5){ // sun lovers take the sunniest bed that fits; shade-tolerant crops leave sunny beds free
+          if(row.shadeTolerance==='full')return sb-sa;if(row.shadeTolerance==='shade')return sa-sb;}
+        return capacity[b.id]-capacity[a.id];
+      }),fits=choices.filter(function(b){return capacity[b.id]>=row.areaSqFt;}),pool=fits.length?fits:choices,
+      chosen=preferred&&capacity[preferred]>=Math.min(row.areaSqFt,capacity[preferred])?preferred:(pool[0]?pool[0].id:'');
       out[row.cropId]=chosen;if(chosen)capacity[chosen]-=row.areaSqFt;
     });return out;
   };
@@ -34,7 +39,7 @@
       ['yieldLbsPerPlant','lbsPerPersonPerYear','spacingIn'].forEach(function(k){if(o[k]!==undefined)effective[k]=Math.max(.01,U.num(o[k],c[k]));});
       if(observedYield>0)effective.yieldLbsPerPlant=observedYield;
       var plants=M.requiredPlants(effective,people,share),area=M.requiredArea(effective,plants),base=effective.frostTender?inputs.location.lastFrost10:inputs.location.lastFrost50;
-      var sow=U.addDays(base,effective.sowOffsetDaysFromFrost),harvest=U.addDays(sow,effective.daysToMaturity),fall='';
+      var sow=U.addDays(base,effective.sowOffsetDaysFromFrost),fall='';if(o.sowDate&&U.parseDate(o.sowDate))sow=o.sowDate;var harvest=U.addDays(sow,effective.daysToMaturity);
       if(effective.coolSeason){fall=U.addDays(effective.frostTender?inputs.location.firstFrost10:inputs.location.firstFrost50,-effective.daysToMaturity-14);}
       return {cropId:c.id,name:c.name,family:c.family,plants:plants,areaSqFt:U.round(area,1),yieldLbs:U.round(plants*effective.yieldLbsPerPlant,1),yieldPerSqFt:area?U.round((plants*effective.yieldLbsPerPlant)/area,1):0,lbsPerPersonPerYear:effective.lbsPerPersonPerYear,yieldLbsPerPlant:U.round(effective.yieldLbsPerPlant,2),observedYieldLbsPerPlant:observedYield?U.round(observedYield,2):0,actualHarvestLbs:U.round(actualWeight,1),harvestLogCount:logs.length,spacingIn:effective.spacingIn,sowDate:sow,harvestDate:harvest,fallSowDate:fall,sourceLabel:observedYield?'Your harvest log':c.sourceLabel,formula:plants+' plants = ceil('+people+' people × '+effective.lbsPerPersonPerYear+' lb × '+U.round(share,2)+' ÷ '+U.round(effective.yieldLbsPerPlant,2)+' lb/plant)',heatSensitive:effective.heatSensitive,coolSeason:effective.coolSeason,shadeTolerance:effective.shadeTolerance||'full',year:year};
     });

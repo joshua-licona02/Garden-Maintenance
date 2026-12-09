@@ -12,8 +12,13 @@
   function gradient(ctx, area, hex, top, bottom) { var g = ctx.createLinearGradient(0, area.top, 0, area.bottom); g.addColorStop(0, hexA(hex, top)); g.addColorStop(1, hexA(hex, bottom)); return g; }
   function hgradient(ctx, area, hex) { var g = ctx.createLinearGradient(area.left, 0, area.right, 0); g.addColorStop(0, hexA(hex, .35)); g.addColorStop(1, hexA(hex, 1)); return g; }
 
+  // Chart colors follow the active light/dark theme (CSS variables set in app.css).
+  C.refreshTheme = function () {
+    var cs = global.getComputedStyle(global.document.documentElement), v = function (n, d) { var x = cs.getPropertyValue(n).trim(); return x || d; }, t = C.theme;
+    t.text = v('--c-text', t.text); t.muted = v('--c-muted', t.muted); t.grid = v('--c-grid', t.grid); t.panel = v('--c-panel', t.panel); t.border = v('--c-border', t.border);
+  };
   C.applyDefaults = function () {
-    if (!global.Chart || C._themed) return; C._themed = true;
+    if (!global.Chart) return; C.refreshTheme();
     var d = global.Chart.defaults, t = C.theme;
     d.font.family = 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif'; d.font.size = 12;
     d.color = t.muted; d.borderColor = t.grid;
@@ -26,7 +31,7 @@
 
   var axis = function (extra) { return Object.assign({ ticks: { color: C.theme.muted, font: { size: 12 } }, grid: { color: C.theme.grid, drawTick: false }, border: { display: false } }, extra || {}); };
 
-  C.areaConfig = function (plan) {
+  C.areaConfig = function (plan) { C.refreshTheme();
     var rows = plan.cropRows.slice().sort(function (a, b) { return b.areaSqFt - a.areaSqFt; }).slice(0, 10);
     return { type: 'bar', data: { labels: rows.map(function (r) { return r.name; }), datasets: [{ label: 'Required ft²', data: rows.map(function (r) { return r.areaSqFt; }), backgroundColor: rows.map(function (r, i) { return hexA(C.familyColor(r.family, i), .85); }), hoverBackgroundColor: rows.map(function (r, i) { return C.familyColor(r.family, i); }), borderRadius: 8, borderSkipped: false, barPercentage: .72 }] },
       options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { title: function (i) { return i[0].label; }, label: function (ctx) { var r = rows[ctx.dataIndex]; return ' ' + ctx.raw + ' ft² · ' + r.plants + ' plants · ' + r.family; } } } }, scales: { x: axis({ beginAtZero: true, title: { display: true, text: 'Square feet', color: C.theme.muted } }), y: axis({ grid: { display: false }, ticks: { color: C.theme.text, font: { size: 12.5, weight: 600 } } }) } } };
@@ -38,11 +43,15 @@
     return { sow: sow, harvest: harvest };
   };
   C.calendarConfig = function (plan) {
-    var m = C.monthSeries(plan.cropRows), t = C.theme;
-    return { type: 'line', data: { labels: m.sow.map(function (_, i) { return U.monthName(i); }), datasets: [
-      { label: 'Sowing starts', data: m.sow, borderColor: t.teal, borderWidth: 3, fill: true, backgroundColor: function (c) { return c.chart.chartArea ? gradient(c.chart.ctx, c.chart.chartArea, t.teal, .38, 0) : 'transparent'; }, tension: .42, pointRadius: 0, pointHoverRadius: 6, pointBackgroundColor: t.teal },
-      { label: 'Harvest ready', data: m.harvest, borderColor: t.amber, borderWidth: 3, fill: true, backgroundColor: function (c) { return c.chart.chartArea ? gradient(c.chart.ctx, c.chart.chartArea, t.amber, .28, 0) : 'transparent'; }, tension: .42, pointRadius: 0, pointHoverRadius: 6, pointBackgroundColor: t.amber }] },
-      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'end' } }, scales: { x: axis({ grid: { display: false }, ticks: { color: C.theme.muted, maxRotation: 0 } }), y: axis({ beginAtZero: true, ticks: { color: C.theme.muted, precision: 0 } }) } } };
+    C.refreshTheme();
+    var d = APP.season.monthlyDetail(plan), t = C.theme, labels = d.start.map(function (_, i) { return U.monthName(i); });
+    function list(arr, n) { return arr.length > n ? arr.slice(0, n).join(', ') + ' +' + (arr.length - n) + ' more' : arr.join(', '); }
+    var bars = [['Start seeds indoors', d.start, '#7aa6d9'], ['Sow or transplant', d.sow, '#f0c24a'], ['Crops harvesting', d.harvest, '#5aae6c']].map(function (b) { return { type: 'bar', label: b[0], data: b[1].map(function (x) { return x.length; }), backgroundColor: b[2], borderRadius: 5, stack: 'a', yAxisID: 'y', names: b[1], order: 2 }; });
+    var line = { type: 'line', label: 'Projected harvest (lb)', data: d.lbs, borderColor: t.violet, backgroundColor: t.violet, borderWidth: 3, tension: .35, pointRadius: 4, pointHoverRadius: 7, pointBorderColor: '#fff', pointBorderWidth: 1.5, yAxisID: 'y1', order: 1 };
+    return { type: 'bar', data: { labels: labels, datasets: bars.concat([line]) }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'top', align: 'end' }, tooltip: { callbacks: { label: function (c) { return c.dataset.type === 'line' ? ' ' + c.dataset.label + ': ' + c.raw + ' lb' : ' ' + c.dataset.label + ': ' + c.raw; },
+        afterLabel: function (c) { if (c.dataset.type === 'line') { var by = d.lbsBy[c.dataIndex], names = Object.keys(by).sort(function (x, y) { return by[y] - by[x]; }).slice(0, 5); return names.length ? names.map(function (n) { return '   ' + n + ' ≈ ' + Math.round(by[n]) + ' lb'; }).join('\n') : ''; } return c.dataset.names[c.dataIndex].length ? '   ' + list(c.dataset.names[c.dataIndex], 7) : ''; } } } },
+      scales: { x: axis({ grid: { display: false }, stacked: true, ticks: { color: t.muted, maxRotation: 0 } }), y: axis({ stacked: true, beginAtZero: true, ticks: { color: t.muted, precision: 0 }, title: { display: true, text: 'plants / crops', color: t.muted } }), y1: axis({ position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'pounds harvested', color: t.violet }, ticks: { color: t.violet } }) } } };
   };
 
   C.familyData = function (plan) {
@@ -50,7 +59,7 @@
     var labels = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
     return { labels: labels, values: labels.map(function (k) { return U.round(by[k], 1); }) };
   };
-  C.familyConfig = function (plan) {
+  C.familyConfig = function (plan) { C.refreshTheme();
     var f = C.familyData(plan), total = U.round(f.values.reduce(function (a, b) { return a + b; }, 0), 0), t = C.theme;
     var center = { id: 'centerText', afterDraw: function (chart) {
       var a = chart.chartArea, ctx = chart.ctx, x = (a.left + a.right) / 2, y = (a.top + a.bottom) / 2; ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -64,7 +73,7 @@
     var rows = plan.bedRows; sunByBed = sunByBed || {};
     return { labels: rows.map(function (b) { return b.name; }), used: rows.map(function (b) { return U.round(Math.min(b.usedSqFt, b.areaSqFt), 1); }), free: rows.map(function (b) { return U.round(Math.max(0, b.areaSqFt - b.usedSqFt), 1); }), over: rows.map(function (b) { return U.round(Math.max(0, b.usedSqFt - b.areaSqFt), 1); }), sun: rows.map(function (b) { return sunByBed[b.bedId] !== undefined ? sunByBed[b.bedId] : null; }) };
   };
-  C.bedConfig = function (plan, sunByBed) {
+  C.bedConfig = function (plan, sunByBed) { C.refreshTheme();
     var d = C.bedData(plan, sunByBed), t = C.theme, hasSun = d.sun.some(function (v) { return v !== null; });
     var datasets = [
       { label: 'Planted ft²', data: d.used, backgroundColor: function (c) { return c.chart.chartArea ? hgradient(c.chart.ctx, c.chart.chartArea, t.emerald) : t.emerald; }, borderRadius: 6, stack: 's', yAxisID: 'y', order: 2 },
@@ -79,7 +88,7 @@
     return { type: 'bar', data: { labels: d.labels, datasets: datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'end' } }, scales: scales } };
   };
 
-  C.yearConfig = function (model) {
+  C.yearConfig = function (model) { C.refreshTheme();
     var t = C.theme, colors = [t.amber, t.teal, t.violet, t.sky, t.rose, t.lime, t.orange], a = model.analysis;
     var labels = a.dates.map(function (iso) { return U.formatDate(iso); });
     var ds = model.beds.map(function (b, i) { return { label: b.label, data: b.series, borderColor: colors[i % colors.length], backgroundColor: colors[i % colors.length], borderWidth: 2.5, tension: .35, pointRadius: 0, pointHoverRadius: 5 }; });

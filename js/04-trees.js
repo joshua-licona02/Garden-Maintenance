@@ -129,7 +129,7 @@
         var pts = e.geometry.map(function (g) { return [(g.lon - lon0) * fl + layout.widthFt / 2, -(g.lat - lat0) * FT_LAT + layout.lengthFt / 2]; }), r = obb(pts);
         if (r.w < 6 || r.h < 6) return;
         var levels = parseFloat(e.tags['building:levels']), h = ftHeight(e.tags.height) || (Number.isFinite(levels) ? levels * 10 + 4 : (e.tags.building === 'shed' || e.tags.building === 'garage' ? 10 : 24));
-        n++; out.push({ id: U.uid('osm'), type: 'house', label: (e.tags.name || (e.tags.building === 'house' || e.tags.building === 'yes' ? 'Building' : e.tags.building)) + ' ' + n, x: r.cx - r.w / 2, y: r.cy - r.h / 2, width: r.w, height: r.h, rotation: Math.round(r.rot > 45 ? r.rot - 90 : r.rot), heightFt: Math.round(h), source: 'osm' });
+        n++; out.push({ id: U.uid('osm'), type: 'house', label: (e.tags.name || (e.tags.building === 'house' || e.tags.building === 'yes' ? 'Building' : e.tags.building)) + ' ' + n, x: r.cx - r.w / 2, y: r.cy - r.h / 2, width: r.w, height: r.h, rotation: Math.round(r.rot > 45 ? r.rot - 90 : r.rot), heightFt: Math.round(h), castsShadow: true, source: 'osm' });
       }
     });
     return out;

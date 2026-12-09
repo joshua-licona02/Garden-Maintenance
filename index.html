@@ -3,18 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#08100f">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f0e6">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Homestead">
   <meta name="mobile-web-app-capable" content="yes">
   <title>Homestead Planner</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="app-icon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="app-icon.svg" type="image/svg+xml">
+  <script>(function(){try{var p=localStorage.getItem("homestead-theme")||"light",d=p==="dark"||(p==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}}());</script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <noscript><div class="fatal">JavaScript is required. Enable JavaScript, then reopen this file.</div></noscript>
@@ -132,27 +134,25 @@
     </div>
   </section>
 
-  <header class="topbar">
-    <div><p class="eyebrow">LOCAL-FIRST PLANNING WORKSPACE</p><h1>Homestead Planner</h1></div>
-    <div class="top-actions">
-      <span id="save-status" class="status-pill">Local draft</span>
-      <button id="btn-guided-setup" class="button primary" type="button">Guided setup</button>
-      <button id="btn-export-plan" class="button secondary" type="button">Export plan</button>
-      <label class="button secondary file-label">Import plan<input id="input-import-plan" type="file" accept="application/json,.json"></label>
-      <button id="btn-reset" class="button danger" type="button">Reset</button>
+  <header class="appbar">
+    <div class="appbar-main"><p id="appbar-sub" class="appbar-sub">Your homestead</p><h1 id="appbar-title">Home</h1></div>
+    <div class="appbar-actions">
+      <button id="btn-theme" class="icon-btn" type="button" aria-label="Switch between light and dark mode" title="Light / dark mode">
+        <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 21.2 15a.6.6 0 0 0-.7-.8z"/></svg>
+        <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+      </button>
+    <button id="btn-more" class="icon-btn" type="button" aria-label="Menu and settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
     </div>
   </header>
 
   <div id="global-message" class="global-message" role="status" aria-live="polite" hidden></div>
 
   <nav class="app-tabs" aria-label="Application views">
-    <button class="app-tab" type="button" data-app-tab="dashboard" aria-selected="false"><span>⌂</span> Dashboard</button>
-    <button class="app-tab" type="button" data-app-tab="crops" aria-selected="false"><span>☘</span> Crops & beds</button>
-    <button class="app-tab" type="button" data-app-tab="guide" aria-selected="false"><span>◎</span> Garden guide</button>
-    <button class="app-tab" type="button" data-app-tab="calendar" aria-selected="false"><span>▦</span> Calendar</button>
-    <button class="app-tab" type="button" data-app-tab="layout" aria-selected="false"><span>◇</span> Layout</button>
-    <button class="app-tab" type="button" data-app-tab="activity" aria-selected="false"><span>☰</span> Activity</button>
-    <button class="app-tab active" type="button" data-app-tab="setup" aria-selected="true"><span>⚙</span> Setup</button>
+    <button class="app-tab" type="button" data-app-tab="dashboard" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><b>Home</b></button>
+    <button class="app-tab" type="button" data-app-tab="crops" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><b>Garden</b></button>
+    <button class="app-tab" type="button" data-app-tab="layout" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/></svg><b>Layout</b></button>
+    <button class="app-tab" type="button" data-app-tab="calendar" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>Season</b></button>
+    <button class="app-tab" type="button" data-app-tab="guide" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 12c0-4-3-6-7-6 0 4 2 6 7 6z"/><path d="M12 14c0-3 2-5 6-5 0 3-2 5-6 5z"/></svg><b>Plants</b></button>
   </nav>
 
   <main class="app-shell tab-panel active view-setup" data-app-panel="plan">
@@ -264,6 +264,8 @@
 
     <section id="plan-workspace" class="workspace" aria-label="Plan results" hidden>
       <div class="plan-view-stack" data-plan-view="dashboard" hidden>
+      <div id="home-alerts" class="home-alerts"></div>
+      <section class="panel tasks-panel"><div class="panel-heading"><div><p class="eyebrow">TO DO</p><h3>Your tasks</h3><p>The next steps from your plan.</p></div><button class="button secondary compact" type="button" data-goto-tab="guide">All tasks</button></div><div id="home-tasks" class="task-list"></div></section>
       <section class="hero-panel">
         <div><p class="eyebrow">PLAN READINESS</p><h2 id="plan-title">Your homestead plan</h2><p id="plan-subtitle">Adjust the inputs, then generate a transparent, editable plan.</p></div>
         <div id="readiness-ring" class="readiness-ring"><strong>—</strong><span>ready</span></div>
@@ -277,7 +279,7 @@
           <div class="chart-wrap"><canvas id="area-chart" aria-label="Garden area by crop chart"></canvas><div id="area-chart-fallback" class="chart-fallback"></div></div>
         </article>
         <article class="panel chart-panel">
-          <div class="panel-heading"><div><p class="eyebrow">SEASON</p><h3>Sowing &amp; harvest by month</h3><p>When work starts and when food comes in.</p></div></div>
+          <div class="panel-heading"><div><p class="eyebrow">SEASON</p><h3>Your season, month by month</h3><p>Seeds started, plants sown or transplanted and crops harvesting, with projected pounds of food. Hover a month for crop names.</p></div></div>
           <div class="chart-wrap"><canvas id="calendar-chart" aria-label="Sowing and harvest by month chart"></canvas><div id="calendar-chart-fallback" class="chart-fallback"></div></div>
         </article>
         <article class="panel chart-panel">
@@ -298,6 +300,7 @@
       </div>
 
       <div class="plan-view-stack" data-plan-view="crops" hidden>
+      <section class="panel bed-panel"><div class="panel-heading"><div><p class="eyebrow">GARDEN</p><h3>Bed planner</h3><p>See what is growing in each bed by month. Tap a plant for dates, neighbours and care.</p></div></div><div id="bed-planner"></div></section>
       <section class="panel">
         <div class="panel-heading"><div><p class="eyebrow">ACTION PLAN</p><h3>Crop quantity & space</h3><p>Counts use household demand, target share, estimated yield, and plant spacing.</p></div><button class="button secondary compact" type="button" data-export="crop-plan">Export CSV</button></div>
         <div id="crop-plan-table" class="table-wrap"></div>
@@ -324,6 +327,15 @@
       </div>
 
       <div class="plan-view-stack" data-plan-view="guide" hidden>
+      <section class="panel"><div class="panel-heading"><div><p class="eyebrow">LIBRARY</p><h3>Plant library</h3><p>Timing, neighbours, distances and care for every plant in the catalog.</p></div></div>
+        <input id="lib-search" class="search-input" type="search" placeholder="Search plants" autocomplete="off">
+        <div class="chip-row"><button type="button" class="chip active" data-lib-filter="all">All</button><button type="button" class="chip" data-lib-filter="mine">In my plan</button><button type="button" class="chip" data-lib-filter="cool">Cool season</button><button type="button" class="chip" data-lib-filter="warm">Warm season</button></div>
+        <div id="lib-results" class="lib-grid"></div></section>
+      <section class="panel"><div class="panel-heading"><div><p class="eyebrow">PROBLEM SOLVER</p><h3>Pests &amp; diseases</h3><p>Match what you see on your plants to likely causes and what to do.</p></div></div>
+        <input id="pest-search" class="search-input" type="search" placeholder="Search symptoms or names" autocomplete="off">
+        <div class="chip-row"><button type="button" class="chip active" data-pest-type="all">All</button><button type="button" class="chip" data-pest-type="pest">Pests</button><button type="button" class="chip" data-pest-type="disease">Diseases</button><button type="button" class="chip" data-pest-type="disorder">Growing problems</button></div>
+        <label class="switch-row"><input type="checkbox" data-pest-mine> Only things that affect my plan</label>
+        <div id="pest-results" class="problem-list"></div></section>
       <section class="panel">
         <div class="panel-heading">
           <div><p class="eyebrow">PERSONALIZED DISCOVERY</p><h3>What should I grow?</h3><p>Explore crops using season, experience, sunlight, climate, available space, and your existing selections.</p></div>
@@ -442,6 +454,8 @@
       </div>
 
       <div class="plan-view-stack" data-plan-view="calendar" hidden>
+      <section class="panel roadmap-panel"><div id="season-roadmap"></div></section>
+      <section class="panel"><div class="panel-heading"><div><p class="eyebrow">SEASON</p><h3>Season overview</h3><p>When to start, grow and harvest each plant, with your frost dates shaded.</p></div></div><div id="season-timeline"></div></section>
       <section class="panel">
         <div class="panel-heading"><div><p class="eyebrow">CALENDAR</p><h3>Sow, transplant & harvest</h3><p>Frost-tender crops use the safer 10% date; hardy crops use the 50% date.</p></div><button class="button secondary compact" type="button" data-export="calendar">Export CSV</button></div>
         <div id="calendar-table" class="table-wrap"></div>
@@ -549,8 +563,8 @@
       </section>
       <section class="panel sun-studio">
         <div class="panel-heading">
-          <div><p class="eyebrow">SUN &amp; SHADOW STUDIO</p><h3>See how shadows move across your property</h3><p>Trees cast the shadows (buildings and fences are ignored unless you tick the box). Pick a date and scrub the day; beds show the direct-sun hours they actually receive.</p></div>
-          <div class="sun-toggles"><label class="check"><input id="sun-show-shadows" type="checkbox" checked> Show shadows</label><label class="check"><input id="sun-structures" type="checkbox"> Buildings &amp; fences also cast shadows</label></div>
+          <div><p class="eyebrow">SUN &amp; SHADOW STUDIO</p><h3>See how shadows move across your property</h3><p>Trees cast shadows by default. For a house, shed, fence or anything else, turn on “Casts a shadow” in that object’s settings. Pick a date and scrub the day; beds show the direct-sun hours they actually receive.</p></div>
+          <label class="check"><input id="sun-show-shadows" type="checkbox" checked> Show shadows</label>
         </div>
         <div class="sun-controls">
           <label>Date<input id="sun-date" type="date"></label>
@@ -624,24 +638,52 @@
     </aside>
   </main>
 
+  <div id="sheet-root" class="sheet-root" hidden>
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-label="Details">
+      <div class="sheet-grab" aria-hidden="true"><i></i></div>
+      <button class="sheet-x" type="button" data-sheet-close aria-label="Close">✕</button>
+      <div id="sheet-body" class="sheet-body"></div>
+    </section>
+  </div>
+
+  <div id="more-holder" hidden>
+    <div id="more-content" class="more-content">
+      <div class="sheet-head"><h2>Menu</h2><p><span id="save-status" class="status-pill">Local draft</span></p></div>
+      <div class="more-list">
+        <button type="button" class="more-row" data-more-tab="setup"><span class="mi">⚙️</span><span><strong>Plan setup</strong><small>Location, household, land, crops, beds and hens</small></span></button>
+        <button type="button" class="more-row" id="btn-guided-setup"><span class="mi">🧭</span><span><strong>Guided setup</strong><small>Walk through your answers again</small></span></button>
+        <button type="button" class="more-row" data-more-tab="activity"><span class="mi">🧾</span><span><strong>Activity log</strong><small>Plan runs, warnings, imports and exports</small></span></button>
+        <button type="button" class="more-row" id="btn-export-plan"><span class="mi">⬇️</span><span><strong>Export plan</strong><small>Save a JSON backup of your plan</small></span></button>
+        <label class="more-row file-label"><span class="mi">⬆️</span><span><strong>Import plan</strong><small>Restore from a JSON backup</small></span><input id="input-import-plan" type="file" accept="application/json,.json"></label>
+        <div class="more-row static"><span class="mi">🎨</span><span><strong>Appearance</strong><small>Choose a theme</small></span><div class="seg theme-seg"><button type="button" data-theme-pref="light">Light</button><button type="button" data-theme-pref="dark">Dark</button><button type="button" data-theme-pref="auto">Auto</button></div></div>
+        <button type="button" class="more-row danger" id="btn-reset"><span class="mi">🗑️</span><span><strong>Reset all data</strong><small>Clear this plan and start over</small></span></button>
+      </div>
+    </div>
+  </div>
+
   <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/00-core.js"></script>
   <script src="js/01-dom.js"></script>
   <script src="js/02-utils.js"></script>
   <script src="js/03-data.js"></script>
+  <script src="js/03-plants.js"></script>
   <script src="js/04-climate.js"></script>
   <script src="js/04-grow-guide.js"></script>
   <script src="js/04-sun.js"></script>
   <script src="js/04-trees.js"></script>
   <script src="js/04-layout.js"></script>
+  <script src="js/04-season.js"></script>
   <script src="js/05-model.js"></script>
   <script src="js/06-analytics.js"></script>
   <script src="js/07-charts.js"></script>
   <script src="js/08-tables.js"></script>
   <script src="js/09-views.js"></script>
+  <script src="js/09-app.js"></script>
   <script src="js/10-storage.js"></script>
   <script src="js/99-controller.js"></script>
 
+  <script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }</script>
 </body>
 </html>

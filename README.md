@@ -1,11 +1,12 @@
 # Homestead Planner
 
-A local-first garden, laying-hen and property-layout planner. No backend or build step is needed to use it.
+A local-first garden, laying-hen and property-layout planner, built as an installable web app (PWA). No backend or build step is needed to use it.
 
 ## Run
 
-- **Modular version:** serve the folder (`python -m http.server 8765`, then open `http://localhost:8765/index.html`).
-- **Single-file version:** `homestead-planner-standalone.html`. Regenerate it after any source change with `python build-standalone.py`; it inlines `styles.css` and `js/*.js`.
+- **Modular version:** serve the folder with `python serve.py` (a no-cache dev server) and open `http://localhost:8765/index.html`. A service worker caches the app for offline use.
+- **Single-file version:** `homestead-planner-standalone.html`. Regenerate it after any source change with `python build-standalone.py`; it inlines `styles.css`, `app.css` and `js/*.js`.
+- **Install:** open the served app in a phone or desktop browser and use "Add to Home Screen" / "Install".
 
 A new plan starts empty and is built from your guided-setup answers.
 
@@ -13,12 +14,13 @@ A new plan starts empty and is built from your guided-setup answers.
 
 - Guided setup: location, household, planting area, sunlight, crops and hens
 - Frost dates calculated from 10 years of weather history at your location (editable)
-- Crop quantities, bed assignments, rotation warnings, planting calendar and harvest log
-- Dashboard with charts, upcoming tasks and shade watch
-- Property map and layout designer, with tree detection from satellite imagery and building tracing
-- Sun and shadow simulation: time of day, whole-year shade map, monthly sun per bed, crop-fit and placement advice
+- **Home:** frost warning from the 7-day forecast, season context, task checklist, plan dashboard and charts
+- **Garden:** visual bed planner with a month picker, plant bubbles per bed, add/move plants
+- **Season:** frost-aware timeline (start indoors, growing, harvest) for every plant in your plan
+- **Plants:** plant library; a plant sheet with planting-date finder, neighbours (companion graph), distances, care and notes; pest, disease and growing-problem library
+- **Layout:** property map and designer, tree detection from satellite imagery, building tracing, sun and shadow simulation with a whole-year shade map and placement advice
 - Laying-hen flock, coop and run sizing
-- CSV export, JSON plan import/export and an audit log
+- Light and dark themes, CSV export, JSON plan import/export and an activity log
 
 ## External services
 
@@ -26,11 +28,14 @@ Used from the browser, mostly when you press a button: OpenStreetMap (Nominatim,
 
 ## Limitations
 
-- Frost dates, crop yields and poultry figures are estimates; check local cooperative-extension guidance.
+- Frost dates, crop yields, companion lists and pest guidance are general estimates; check local cooperative-extension guidance.
 - Detected trees and their heights are approximations. Correct them for accurate shade.
-- Shadows assume flat ground.
 - Plans are stored in this browser's local storage. Export a plan to back it up.
+
+## Toward the App Store
+
+The app is structured to wrap with [Capacitor](https://capacitorjs.com/) (native iOS/Android shell around this web app). Building and submitting an iOS app requires macOS with Xcode and an Apple Developer account; from Windows, use a cloud Mac build service (for example GitHub Actions macOS runners, Codemagic or Ionic Appflow). Before submitting, add accounts/sync if you want data to follow users across devices, a privacy policy, and store screenshots.
 
 ## Source layout
 
-Scripts use the `window.APP` namespace (no modules). Load order is defined at the bottom of `index.html`.
+Scripts use the `window.APP` namespace (no modules). Load order is defined at the bottom of `index.html`. `styles.css` holds the original component styles; `app.css` holds the theme tokens, app shell and mobile-style views. Plant knowledge lives in `js/03-plants.js`, season logic in `js/04-season.js` and the app shell views in `js/09-app.js`.

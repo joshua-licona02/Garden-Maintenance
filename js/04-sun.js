@@ -11,8 +11,9 @@
   // Default obstruction heights (ft). Per-object `heightFt` overrides these.
   S.heights = { house: 24, tree: 24, orchard: 14, coop: 6, greenhouse: 9, shed: 11, fence: 5, compost: 4, 'flower-strip': 1.5, 'garden-bed': 0, run: 0, water: 0 };
   S.heightOf = function (o) { var h = Number(o.heightFt); return Number.isFinite(h) && o.heightFt !== '' && o.heightFt !== null && o.heightFt !== undefined ? Math.max(0, h) : (S.heights[o.type] || 0); };
-  S.structures = false; // when false, only trees cast shadows (buildings, fences, sheds etc. are ignored)
-  S.castsShadow = function (o) { return S.heightOf(o) > 0.4 && (S.isTree(o) || S.structures); };
+  // Trees cast shadows by default; any other object casts one only when its `castsShadow` setting is turned on.
+  S.shadowOn = function (o) { return o.castsShadow === true || (o.castsShadow !== false && S.isTree(o)); };
+  S.castsShadow = function (o) { return S.heightOf(o) > 0.4 && S.shadowOn(o); };
   S.isTree = function (o) { return o.type === 'tree' || o.type === 'orchard'; };
 
   // ---- Foliage -------------------------------------------------------------------------------------------

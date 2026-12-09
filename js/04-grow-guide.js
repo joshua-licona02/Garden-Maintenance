@@ -121,6 +121,8 @@
       tasks.push({id:'care-'+row.cropId+'-'+row.year,date:U.addDays(row.sowDate,21),category:'Care',title:'Review '+row.name+' growth',detail:'Check water, weeds, pests, support, thinning, mulch, and nutrient symptoms.'});
       tasks.push({id:'harvest-'+row.cropId+'-'+row.year,date:row.harvestDate,category:'Harvest',title:'Begin checking '+row.name+' for harvest',detail:'Harvest when ready and record weight plus contributing plants.'});
     });
+    var road=APP.season?APP.season.roadmap(plan,inputs):{tasks:[]},cat={prep:'Prepare',start:'Start seeds',harden:'Harden off',fall:'Plant'};
+    road.tasks.forEach(function(t){if(cat[t.kind])tasks.push({id:t.id,date:t.from,category:cat[t.kind],title:t.title,detail:t.detail,cropId:t.cropId||''});});
     return tasks.sort(function(a,b){return a.date.localeCompare(b.date);}).map(function(task){task.done=!!inputs.taskStatus[task.id];return task;});
   };
   G.taskHtml=function(tasks){return tasks.map(function(task){return '<article class="guide-task '+(task.done?'done':'')+'"><time>'+U.formatDate(task.date)+'</time><div><strong>'+U.escape(task.title)+'</strong><p>'+U.escape(task.category+' · '+task.detail)+'</p></div><button class="button '+(task.done?'secondary':'primary')+' compact" type="button" data-task-toggle="'+U.escape(task.id)+'">'+(task.done?'Reopen':'Done')+'</button></article>';}).join('')||'<div class="empty-state">Generate a crop plan to create tasks.</div>';};

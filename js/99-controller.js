@@ -6,7 +6,7 @@
     var catalog=APP.model.validateCatalog(APP.data.crops);
     APP.log(catalog.ok?'info':'error','Crop catalog self-check',catalog.rowCount+' rows; '+catalog.issues.length+' issues');
     var saved=APP.storage.load();if(saved.ok){APP.state.inputs=saved.value;APP.log('info','Loaded local plan','Browser storage');}else if(saved.error){APP.log('warn','Local plan not loaded',saved.error);}
-    C.normalizeInputs();C.renderInputs();C.bind();C.activateTab(APP.state.ui.activeTab);if(APP.state.inputs.setupComplete)C.generate('Initial plan');C.startExperience(saved.ok&&!!APP.state.inputs.setupComplete);
+    C.normalizeInputs();C.reconcileBeds();C.renderInputs();C.bind();C.activateTab(APP.state.ui.activeTab);if(APP.state.inputs.setupComplete)C.generate('Initial plan');C.startExperience(saved.ok&&!!APP.state.inputs.setupComplete);APP.app.init();
   };
   C.normalizeInputs=function(){var i=APP.state.inputs,f=i.flock=i.flock||{};i.location=i.location||{};i.location.address=i.location.address||'';if(i.setupComplete===undefined)i.setupComplete=!!(i.beds&&i.beds.length||i.selectedCropIds&&i.selectedCropIds.length);i.assignments=i.assignments||{};i.cropOverrides=i.cropOverrides||{};i.plantings=i.plantings||[];i.harvests=i.harvests||[];i.plantNotes=i.plantNotes||{};i.taskStatus=i.taskStatus||{};i.soilPhByBed=i.soilPhByBed||{};i.gardens=i.gardens&&i.gardens.length?i.gardens:[{id:'garden-main',name:'Main Garden',type:'raised-beds'}];i.activeGardenId=i.activeGardenId||i.gardens[0].id;i.beds=i.beds||[];i.beds.forEach(function(bed){bed.gardenId=bed.gardenId||i.gardens[0].id;});i.selectedCropIds=i.selectedCropIds||[];i.year=U.num(i.year,APP.config.defaultYear);f.enabled=f.enabled!==false;f.acquisitionType=f.acquisitionType||'hens';f.currentBirds=f.currentBirds===undefined?Math.ceil(U.num(f.eggsPerWeekWanted,24)/Math.max(.1,U.num(f.eggsPerHenPerWeek,4.5))):f.currentBirds;f.currentAgeWeeks=f.currentAgeWeeks===undefined?(f.acquisitionType==='chicks'?1:f.acquisitionType==='pullets'?16:30):f.currentAgeWeeks;f.gardenIntegration=!!f.gardenIntegration;f.gardenVisitDays=Math.max(1,U.num(f.gardenVisitDays,14));f.manureRestDays=Math.max(90,U.num(f.manureRestDays,120));i.layout=i.layout||APP.layout.defaultState();i.layout.objects=i.layout.objects||[];i.layout.objects.forEach(function(object){if(object.type==='garden-bed'&&object.sunHours===undefined)object.sunHours=6;});i.layout.widthFt=Math.max(20,U.num(i.layout.widthFt,120));i.layout.lengthFt=Math.max(20,U.num(i.layout.lengthFt,80));APP.state.ui.activeTab=APP.state.ui.activeTab||'setup';APP.state.ui.selectedLayoutId=APP.state.ui.selectedLayoutId||((i.layout.objects[0]||{}).id||'');APP.state.ui.liveRecommendations=APP.state.ui.liveRecommendations||[];};
   C.renderInputs=function(){var i=APP.state.inputs,l=i.location,h=i.household,land=i.land,f=i.flock;
@@ -107,7 +107,7 @@
   };
   C.clearScanned=function(){var n=APP.trees.clear(APP.state.inputs.layout);C._yearKey=null;C._sunKey=null;C.renderLayout();C.saveLayout('Scanned objects removed',n+' objects');APP.dom.text(D['scan-status'],n?'Removed '+n+' scanned objects.':'No scanned objects to remove.');};
   C.bindSun=function(){
-    APP.dom.on(D['sun-date'],'change',C.sunControlsChanged);APP.dom.on(D['sun-hour'],'input',C.sunControlsChanged);APP.dom.on(D['sun-show-shadows'],'change',C.sunControlsChanged);APP.dom.on(D['sun-structures'],'change',C.sunControlsChanged);APP.dom.on(D['sun-presets'],'click',C.sunPreset);APP.dom.on(D['btn-sun-play'],'click',C.sunPlay);
+    APP.dom.on(D['sun-date'],'change',C.sunControlsChanged);APP.dom.on(D['sun-hour'],'input',C.sunControlsChanged);APP.dom.on(D['sun-show-shadows'],'change',C.sunControlsChanged);APP.dom.on(D['sun-presets'],'click',C.sunPreset);APP.dom.on(D['btn-sun-play'],'click',C.sunPlay);
     APP.dom.on(D['btn-scan'],'click',C.scanSurroundings);APP.dom.on(D['btn-scan-clear'],'click',C.clearScanned);
     APP.dom.on(D['tree-years'],'input',C.sunControlsChanged);
     APP.dom.on(D['shade-modes'],'click',function(e){var b=e.target.closest('[data-shade-mode]');if(!b)return;C.sunState().shadeMode=b.dataset.shadeMode;C.renderLayout();});
@@ -134,17 +134,18 @@
     D.tabPanels.forEach(function(ref){var panel=ref.dataset.appPanel,active=layoutActive?panel==='layout':activityActive?panel==='activity':panel==='plan';APP.dom.show(ref,active);APP.dom.classToggle(ref,'active',active);if(panel==='plan')APP.dom.className(ref,'app-shell tab-panel'+(active?' active':'')+' view-'+name);});
     D.planViews.forEach(function(ref){APP.dom.show(ref,ref.dataset.planView===name);});
     C.syncWorkspace(name);
+    if(APP.app)APP.app.onTab(name);
     if(layoutActive)C.renderLayout();
     if(activityActive)C.renderAudit();
     if(name==='dashboard'&&APP.state.results){C.renderDashboard();C.renderCharts();}
     if(name==='guide'&&APP.state.results)C.renderGuide();
     APP.dom.scrollTop();
   };
-  C.sunState=function(){var u=APP.state.ui;if(!u.sunDate){u.sunDate=U.isoDate(new Date());u.sunHour=14;u.showShadows=true;}if(!u.shadeMode)u.shadeMode='year';if(u.treeYears===undefined)u.treeYears=0;APP.sun.structures=!!u.structShadows;return u;};
-  C.layoutKey=function(layout){return layout.objects.map(function(o){return [o.id,o.type,o.x,o.y,o.width,o.height,o.rotation,o.heightFt,o.sunLossHrs,o.foliage,o.linkedBedId,o.label];});};
+  C.sunState=function(){var u=APP.state.ui;if(!u.sunDate){u.sunDate=U.isoDate(new Date());u.sunHour=14;u.showShadows=true;}if(!u.shadeMode)u.shadeMode='year';if(u.treeYears===undefined)u.treeYears=0;return u;};
+  C.layoutKey=function(layout){return layout.objects.map(function(o){return [o.id,o.type,o.x,o.y,o.width,o.height,o.rotation,o.heightFt,o.sunLossHrs,o.foliage,o.castsShadow,o.linkedBedId,o.label];});};
   C.computeSun=function(){
     var u=C.sunState(),inputs=APP.state.inputs,layout=inputs.layout,lat=APP.sun.latitude(inputs.location),year=U.num(inputs.year,new Date().getFullYear()),years=U.num(u.treeYears,0),rows=APP.state.results?APP.state.results.plan.cropRows:[],
-      key=JSON.stringify([lat,u.sunDate,year,years,!!u.structShadows,layout.widthFt,layout.lengthFt,C.layoutKey(layout)]),proj=APP.sun.project(layout,years);
+      key=JSON.stringify([lat,u.sunDate,year,years,layout.widthFt,layout.lengthFt,C.layoutKey(layout)]),proj=APP.sun.project(layout,years);
     if(C._sunKey!==key){C._sunKey=key;C._sunSummaries=APP.sun.bedSummary(proj,lat,year,u.sunDate);}
     var day=APP.sun.daylight(lat,u.sunDate),hour=U.clamp(u.sunHour,Math.floor(day.sunrise*4)/4,Math.ceil(day.sunset*4)/4),pos=APP.sun.position(lat,u.sunDate,hour),items=APP.layout.shadeAnalysis(layout,rows,C._sunSummaries);
     return {lat:lat,year:year,years:years,iso:u.sunDate,hour:hour,day:day,pos:pos,shadows:u.showShadows?APP.sun.shadows(proj,pos,u.sunDate,lat):[],items:items};
@@ -152,7 +153,7 @@
   // Whole-year analysis (heatmap grid, monthly sun per bed, shade sources, best spots). Cached; frozen while dragging.
   C.computeYear=function(){
     var u=C.sunState(),inputs=APP.state.inputs,layout=inputs.layout,lat=APP.sun.latitude(inputs.location),year=U.num(inputs.year,new Date().getFullYear()),years=U.num(u.treeYears,0),
-      key=JSON.stringify([lat,year,years,!!u.structShadows,layout.widthFt,layout.lengthFt,C.layoutKey(layout)]);
+      key=JSON.stringify([lat,year,years,layout.widthFt,layout.lengthFt,C.layoutKey(layout)]);
     if(C._yearKey===key||(APP.state.ui.layoutDrag&&C._year))return C._year;
     var proj=APP.sun.project(layout,years),a=APP.sun.analyze(proj,lat,year,U.clamp(Math.round(layout.widthFt/5),40,64)),beds=a.beds.map(function(b){return {label:b.label,linkedBedId:b.linkedBedId,monthly:APP.sun.bedMonthly(b,a),grow:U.round(Math.max(0,APP.sun.bedAverage(b,a,'grow')-b.loss),1),winter:U.round(Math.max(0,APP.sun.bedAverage(b,a,'winter')-b.loss),1),year:U.round(Math.max(0,APP.sun.bedAverage(b,a,'year')-b.loss),1),series:b.hours.map(function(h){return U.round(Math.max(0,h-b.loss),1);})};});
     C._yearKey=key;C._year={analysis:a,beds:beds,impact:APP.sun.impact(proj,lat,year),years:years,spots:{bed:APP.sun.bestSpot(a,proj,'grow',12,4,'sun'),shade:APP.sun.bestSpot(a,proj,'summer',24,18,'shade')},lat:lat};
@@ -203,7 +204,7 @@
     var layout=APP.state.inputs.layout,u=C.sunState(),selected=layout.objects.find(function(o){return o.id===APP.state.ui.selectedLayoutId;}),mapResult,sun=C.computeSun(),sunByBed={},model=C.yearModel(),mode=u.shadeMode;
     sun.items.forEach(function(i){sunByBed[i.bedId]={hours:i.seasons.selected,season:i.sunHours};});
     APP.dom.value(D['layout-property-width'],layout.widthFt);APP.dom.value(D['layout-property-height'],layout.lengthFt);
-    APP.dom.value(D['sun-date'],u.sunDate);APP.dom.checked(D['sun-show-shadows'],u.showShadows);APP.dom.checked(D['sun-structures'],!!u.structShadows);
+    APP.dom.value(D['sun-date'],u.sunDate);APP.dom.checked(D['sun-show-shadows'],u.showShadows);
     D['sun-hour'].min=Math.floor(sun.day.sunrise*4)/4;D['sun-hour'].max=Math.ceil(sun.day.sunset*4)/4;APP.dom.value(D['sun-hour'],sun.hour);APP.dom.text(D['sun-time-out'],C.fmtHour(sun.hour));
     APP.dom.value(D['tree-years'],u.treeYears);APP.dom.text(D['tree-years-out'],u.treeYears?'+'+u.treeYears+' yrs':'today');
     D['shade-modes'].querySelectorAll('[data-shade-mode]').forEach(function(b){b.classList.toggle('active',b.dataset.shadeMode===mode);b.setAttribute('aria-pressed',b.dataset.shadeMode===mode?'true':'false');});
@@ -213,10 +214,10 @@
     C.paintHeat(model,mode);
     APP.dom.html(D['layout-inspector-content'],APP.layout.inspector(selected));APP.dom.html(D['layout-summary'],APP.layout.summary(layout));APP.dom.html(D['shade-report'],APP.views.shadeReport(sun.items,U.formatDate(sun.iso)));
     APP.dom.text(D['layout-scale-label'],layout.widthFt+' × '+layout.lengthFt+' ft · '+U.formatDate(sun.iso)+' · '+C.fmtHour(sun.hour)+' solar time'+(u.treeYears?' · trees +'+u.treeYears+' yrs':''));
-    if(!APP.state.ui.layoutDrag)C.renderYear();
+    if(!APP.state.ui.layoutDrag){var inp=APP.state.inputs,sig=C._yearKey+'|'+JSON.stringify([inp.assignments,inp.selectedCropIds,inp.cropOverrides,APP.state.results&&APP.state.results.plan.cropRows.length]);if(sig!==C._yearShownSig){C._yearShownSig=sig;C.renderYear();}}
     mapResult=APP.dom.renderPropertyMap(D['property-map'],APP.state.inputs.location,layout,{onMove:C.mapObjectMoved,onSelect:C.mapObjectSelected,onCenter:C.mapSetCenter,onTrace:C.mapTrace},APP.state.ui.selectedLayoutId,sun.shadows);APP.dom.text(D['property-map-status'],!mapResult.ok?mapResult.reason:(mapResult.placed?'Objects are drawn to scale around the property center, with the same shadows as the concept layout. Drag a label to move that object, or use Pin property to re-center.':'Click the map to place your property, or find an address in Setup. Use Pin property any time to re-center.'));
   };
-  C.sunControlsChanged=function(){var u=C.sunState();u.sunDate=APP.dom.value(D['sun-date'])||u.sunDate;u.sunHour=U.num(APP.dom.value(D['sun-hour']),u.sunHour);u.showShadows=!!D['sun-show-shadows'].checked;u.structShadows=!!D['sun-structures'].checked;APP.sun.structures=u.structShadows;u.treeYears=U.num(APP.dom.value(D['tree-years']),u.treeYears);C.renderLayout();};
+  C.sunControlsChanged=function(){var u=C.sunState();u.sunDate=APP.dom.value(D['sun-date'])||u.sunDate;u.sunHour=U.num(APP.dom.value(D['sun-hour']),u.sunHour);u.showShadows=!!D['sun-show-shadows'].checked;u.treeYears=U.num(APP.dom.value(D['tree-years']),u.treeYears);C.renderLayout();};
   C.sunPreset=function(e){var name=APP.dom.targetData(e,'[data-sun-preset]','sunPreset');if(!name)return;var u=C.sunState(),year=U.num(APP.state.inputs.year,new Date().getFullYear());u.sunDate=name==='today'?U.isoDate(new Date()):APP.sun.keyDates(year)[name];C.renderLayout();};
   C.sunPlay=function(){
     var u=C.sunState();if(C._sunTimer){global.clearInterval(C._sunTimer);C._sunTimer=null;APP.dom.text(D['btn-sun-play'],'▶ Animate day');return;}
@@ -241,53 +242,58 @@
   C.syncMapObjects=function(){if(APP.dom.mapView&&APP.dom.mapView.fit)APP.dom.mapView.fit();};
   C.addLayoutObjectAt=function(type,x,y){
     var layout=APP.state.inputs.layout,object=APP.layout.newObject(type,layout.objects.length+1);object.x=U.clamp(x,0,Math.max(0,layout.widthFt-object.width));object.y=U.clamp(y,0,Math.max(0,layout.lengthFt-object.height));
-    if(type==='garden-bed'){var bed={id:U.uid('bed'),name:object.label,gardenId:APP.state.inputs.activeGardenId,widthFt:object.width,lengthFt:object.height,x:object.x,y:object.y};APP.state.inputs.beds.push(bed);object.linkedBedId=bed.id;C.renderPickers();C.scheduleGenerate();}
+    if(type==='garden-bed'){C.newBedFromObject(object);C.renderPickers();C.scheduleGenerate();}
     layout.objects.push(object);APP.state.ui.selectedLayoutId=object.id;C.renderLayout();C.saveLayout('Layout object added from shade analysis',object.label+' at '+object.x+', '+object.y);C.message('','Added '+object.label+' at the suggested spot.');
   };
-  C.saveLayout=function(message,detail){APP.state.dirty=true;var saved=APP.storage.save();APP.dom.text(D['save-status'],saved.ok?'Saved locally':'Save unavailable');if(message)APP.log('info',message,detail||'');C.renderAudit();};
+  C.saveLayout=function(message,detail){APP.state.dirty=true;var saved=APP.storage.save();APP.dom.text(D['save-status'],saved.ok?'Saved locally':'Save unavailable');if(message)APP.log('info',message,detail||'');C.renderAudit();if(APP.app&&APP.state.results)APP.app.renderBeds();};
+  // ---- Plan beds <-> layout objects: kept 1:1 automatically. Plan bed = {widthFt: short side, lengthFt: long side}; layout box = {width: long side, height: short side}.
+  C.bedObject=function(bedId){return APP.state.inputs.layout.objects.find(function(o){return o.type==='garden-bed'&&o.linkedBedId===bedId;});};
+  C.freeSpot=function(w,h){
+    var L=APP.state.inputs.layout,m=U.num(L.marginFt,0),boxes=L.objects.filter(function(o){return !(APP.trees&&APP.trees.isScanned(o));}),x,y;
+    for(y=m+4;y+h<=L.lengthFt-m-2;y+=2)for(x=m+4;x+w<=L.widthFt-m-2;x+=2){if(!boxes.some(function(o){var ow=U.num(o.width,1),oh=U.num(o.height,1);return x<U.num(o.x)+ow+2&&x+w+2>U.num(o.x)&&y<U.num(o.y)+oh+2&&y+h+2>U.num(o.y);}))return {x:x,y:y};}
+    return {x:m+4,y:m+4};
+  };
+  C.newBedFromObject=function(o){var i=APP.state.inputs,bed={id:U.uid('bed'),name:o.label,gardenId:i.activeGardenId||(i.gardens[0]&&i.gardens[0].id),widthFt:Math.max(1,U.num(o.height,4)),lengthFt:Math.max(1,U.num(o.width,8)),x:0,y:0};i.beds.push(bed);o.linkedBedId=bed.id;return bed;};
+  C.dropBed=function(bedId){var i=APP.state.inputs;i.beds=i.beds.filter(function(b){return b.id!==bedId;});Object.keys(i.assignments).forEach(function(k){if(i.assignments[k]===bedId)delete i.assignments[k];});delete i.soilPhByBed[bedId];};
+  // Make every plan bed have exactly one layout box and every layout bed box have a plan bed. For linked pairs the plan bed supplies the name and size.
+  C.reconcileBeds=function(){
+    var i=APP.state.inputs,layout=i.layout,changed=false;if(!layout||!layout.objects)return false;
+    layout.objects=layout.objects.filter(function(o){if(o.type==='garden-bed'&&o.linkedBedId&&!i.beds.some(function(b){return b.id===o.linkedBedId;})){changed=true;return false;}return true;});
+    layout.objects.forEach(function(o){if(o.type==='garden-bed'&&!o.linkedBedId){C.newBedFromObject(o);changed=true;}});
+    i.beds.forEach(function(b){
+      var o=C.bedObject(b.id),w=Math.max(1,U.num(b.lengthFt)),h=Math.max(1,U.num(b.widthFt));
+      if(!o){var spot=C.freeSpot(w,h);layout.objects.push({id:U.uid('layout'),type:'garden-bed',label:b.name,x:spot.x,y:spot.y,width:w,height:h,rotation:0,sunHours:6,linkedBedId:b.id});changed=true;}
+      else if(o.label!==b.name||Math.abs(U.num(o.width)-w)>.01||Math.abs(U.num(o.height)-h)>.01){o.label=b.name;o.width=w;o.height=h;o.x=U.clamp(U.num(o.x),0,Math.max(0,layout.widthFt-w));o.y=U.clamp(U.num(o.y),0,Math.max(0,layout.lengthFt-h));changed=true;}
+    });
+    if(changed){C._yearKey=null;C._sunKey=null;if(APP.state.ui.activeTab==='layout')C.renderLayout();}
+    return changed;
+  };
+  C.sunMap=function(){var m={};try{C.computeSun().items.forEach(function(it){if(it.linkedBedId)m[it.linkedBedId]=it.sunHours;});}catch(e){/* no layout yet */}return m;};
   C.addLayoutObject=function(){
     var type=APP.dom.value(D['layout-object-type']),layout=APP.state.inputs.layout,object=APP.layout.newObject(type,layout.objects.length+1);
-    if(type==='garden-bed'){var bed={id:U.uid('bed'),name:object.label,gardenId:APP.state.inputs.activeGardenId,widthFt:object.width,lengthFt:object.height,x:object.x,y:object.y};APP.state.inputs.beds.push(bed);object.linkedBedId=bed.id;C.renderPickers();C.scheduleGenerate();}
+    if(type==='garden-bed'){C.newBedFromObject(object);C.renderPickers();C.scheduleGenerate();}
     layout.objects.push(object);APP.state.ui.selectedLayoutId=object.id;C.renderLayout();C.saveLayout('Layout object added',object.label);
   };
-  C.syncLayoutBeds=function(){
-    var layout=APP.state.inputs.layout,created=0;
-    APP.state.inputs.beds.forEach(function(b,index){
-      var object=layout.objects.find(function(o){return o.linkedBedId===b.id;});
-      if(object){object.label=b.name;object.width=Math.max(1,U.num(b.widthFt));object.height=Math.max(1,U.num(b.lengthFt));}
-      else{layout.objects.push({id:U.uid('layout'),type:'garden-bed',label:b.name,x:8+(index*15)%Math.max(20,layout.widthFt-20),y:8+(index*10)%Math.max(20,layout.lengthFt-15),width:Math.max(1,U.num(b.widthFt)),height:Math.max(1,U.num(b.lengthFt)),rotation:0,sunHours:6,linkedBedId:b.id});created+=1;}
-    });
-    C.renderLayout();C.saveLayout('Plan beds synchronized',created+' layout object(s) added');
-  };
-  C.resetLayout=function(){if(!global.confirm('Rebuild the layout from your plan’s beds and flock? Positions you set for beds, the coop and the run will be reset (scanned trees and your other objects are kept).'))return;C.buildLayout();C._yearKey=null;C._sunKey=null;C.renderLayout();C.saveLayout('Layout rebuilt from plan',APP.state.inputs.beds.length+' beds');};
-  C.resizeProperty=function(){
-    var layout=APP.state.inputs.layout;layout.widthFt=Math.max(20,U.num(APP.dom.value(D['layout-property-width']),layout.widthFt));layout.lengthFt=Math.max(20,U.num(APP.dom.value(D['layout-property-height']),layout.lengthFt));
-    layout.objects.forEach(function(o){o.x=U.clamp(U.num(o.x),0,Math.max(0,layout.widthFt-U.num(o.width)));o.y=U.clamp(U.num(o.y),0,Math.max(0,layout.lengthFt-U.num(o.height)));});
-    C.renderLayout();C.saveLayout('Property dimensions updated',layout.widthFt+' × '+layout.lengthFt+' ft');
-  };
-  C.layoutPointerDown=function(e){
-    var id=APP.dom.targetData(e,'[data-layout-object]','layoutObject');if(!id)return;var object=APP.state.inputs.layout.objects.find(function(o){return o.id===id;});if(!object)return;
-    APP.dom.prevent(e);APP.state.ui.selectedLayoutId=id;var point=APP.dom.relativePointer(e,D['layout-canvas']);APP.state.ui.layoutDrag={id:id,startX:point.x,startY:point.y,objectX:U.num(object.x),objectY:U.num(object.y),moved:false};C.renderLayout();
-  };
-  C.layoutPointerMove=function(e){
-    var drag=APP.state.ui.layoutDrag;if(!drag)return;var layout=APP.state.inputs.layout,object=layout.objects.find(function(o){return o.id===drag.id;});if(!object)return;
-    APP.dom.prevent(e);var point=APP.dom.relativePointer(e,D['layout-canvas']),nextX=drag.objectX+(point.x-drag.startX)*layout.widthFt,nextY=drag.objectY+(point.y-drag.startY)*layout.lengthFt;
-    object.x=U.round(U.clamp(nextX,0,Math.max(0,layout.widthFt-object.width)),1);object.y=U.round(U.clamp(nextY,0,Math.max(0,layout.lengthFt-object.height)),1);drag.moved=true;C.renderLayout();
-  };
-  C.layoutPointerUp=function(){var drag=APP.state.ui.layoutDrag;if(!drag)return;APP.state.ui.layoutDrag=null;if(drag.moved){C.renderLayout();C.saveLayout('Layout object moved',drag.id);}};
+  C.syncLayoutBeds=function(){var changed=C.reconcileBeds();C.renderLayout();C.saveLayout('Beds and layout synchronized',changed?'Changes applied':'Already in sync');C.message('',changed?'Beds and layout are now in sync.':'Beds and layout were already in sync (this now happens automatically).');};
   C.layoutFieldChange=function(e){
     var field=APP.dom.targetData(e,'[data-layout-field]','layoutField'),layout=APP.state.inputs.layout,object=layout.objects.find(function(o){return o.id===APP.state.ui.selectedLayoutId;});if(!field||!object)return;
-    if(field==='label'||field==='type'||field==='foliage')object[field]=e.target.value;
+    var oldType=object.type;
+    if(field==='type'&&oldType==='garden-bed'&&e.target.value!=='garden-bed'&&object.linkedBedId&&!global.confirm('Changing this from a garden bed will also remove the bed “'+object.label+'” from your plan. Crops assigned to it become unassigned. Continue?')){C.renderLayout();return;}
+    if(field==='castsShadow')object.castsShadow=!!e.target.checked;
+    else if(field==='label'||field==='type'||field==='foliage')object[field]=e.target.value;
     else object[field]=U.num(e.target.value,object[field]);
+    if(field==='type'&&oldType==='garden-bed'&&object.type!=='garden-bed'&&object.linkedBedId){C.dropBed(object.linkedBedId);delete object.linkedBedId;C.renderPickers();C.scheduleGenerate();}
     if(field==='sunHours')object.sunHours=U.clamp(object.sunHours,0,16);
     object.width=Math.max(1,object.width);object.height=Math.max(1,object.height);object.x=U.clamp(object.x,0,Math.max(0,layout.widthFt-object.width));object.y=U.clamp(object.y,0,Math.max(0,layout.lengthFt-object.height));object.rotation=U.clamp(object.rotation,-180,180);
-    if(object.linkedBedId){var bed=APP.state.inputs.beds.find(function(b){return b.id===object.linkedBedId;});if(bed){bed.name=object.label;bed.widthFt=object.width;bed.lengthFt=object.height;C.renderPickers();C.scheduleGenerate();}}
+    if(object.linkedBedId){var bed=APP.state.inputs.beds.find(function(b){return b.id===object.linkedBedId;});if(bed){bed.name=object.label;bed.lengthFt=object.width;bed.widthFt=object.height;C.renderPickers();C.scheduleGenerate();}}
+    if(field==='type'&&object.type==='garden-bed'&&!object.linkedBedId){C.newBedFromObject(object);C.renderPickers();C.scheduleGenerate();}
     C.renderLayout();C.saveLayout('Layout object updated',object.label+' · '+field);
   };
   C.layoutInspectorAction=function(e){
     var object=APP.state.inputs.layout.objects.find(function(o){return o.id===APP.state.ui.selectedLayoutId;});if(!object)return;
+    if(e.target.id==='btn-layout-delete'&&object.type==='garden-bed'&&object.linkedBedId){if(!global.confirm('Delete “'+object.label+'” from the layout and from your plan? Crops assigned to this bed become unassigned.'))return;C.dropBed(object.linkedBedId);C.renderPickers();C.scheduleGenerate();}
     if(e.target.id==='btn-layout-delete'){APP.state.inputs.layout.objects=APP.state.inputs.layout.objects.filter(function(o){return o.id!==object.id;});APP.state.ui.selectedLayoutId=(APP.state.inputs.layout.objects[0]||{}).id||'';C.renderLayout();C.saveLayout('Layout object deleted',object.label);}
-    if(e.target.id==='btn-layout-duplicate'){var copy=U.deepCopy(object);copy.id=U.uid('layout');copy.label=object.label+' copy';copy.x=U.clamp(object.x+4,0,Math.max(0,APP.state.inputs.layout.widthFt-object.width));copy.y=U.clamp(object.y+4,0,Math.max(0,APP.state.inputs.layout.lengthFt-object.height));delete copy.linkedBedId;APP.state.inputs.layout.objects.push(copy);APP.state.ui.selectedLayoutId=copy.id;C.renderLayout();C.saveLayout('Layout object duplicated',copy.label);}
+    if(e.target.id==='btn-layout-duplicate'){var copy=U.deepCopy(object);copy.id=U.uid('layout');copy.label=object.label+' copy';copy.x=U.clamp(object.x+4,0,Math.max(0,APP.state.inputs.layout.widthFt-object.width));copy.y=U.clamp(object.y+4,0,Math.max(0,APP.state.inputs.layout.lengthFt-object.height));delete copy.linkedBedId;APP.state.inputs.layout.objects.push(copy);if(copy.type==='garden-bed'){C.newBedFromObject(copy);C.renderPickers();C.scheduleGenerate();}APP.state.ui.selectedLayoutId=copy.id;C.renderLayout();C.saveLayout('Layout object duplicated',copy.label);}
   };
   C.startExperience=function(hasSavedPlan){APP.state.ui.onboardingStep=0;if(hasSavedPlan){C.closeOnboarding();C.activateTab('dashboard');return;}C.activateTab('setup');C.openOnboarding();};
   C.openOnboarding=function(){C.syncOnboardingFields();C.setOnboardingStep(0);APP.dom.show(D.onboarding,true);APP.dom.classToggle(D.body,'onboarding-open',true);};
@@ -440,9 +446,9 @@
   C.validate=function(){var i=APP.state.inputs,issues=[];if(!/^\d{5}$/.test(i.location.zip))issues.push('Enter a five-digit ZIP code.');['lastFrost50','lastFrost10','firstFrost50','firstFrost10'].forEach(function(k){if(!U.parseDate(i.location[k]))issues.push('Enter all four frost dates.');});if(APP.model.people(i.household)<=0)issues.push('Set the household to at least one person.');if(i.land.gardenAreaSqFt<0)issues.push('Garden area cannot be negative.');return issues;};
   C.generate=function(reason){
     var issues=C.validate();if(issues.length){C.message('error',issues.join(' What to do next: correct the highlighted inputs and generate again.'));APP.log('error','Plan validation failed',issues.length+' issue(s)');C.renderAudit();return;}
-    C.message('', 'Processing plan in small chunks…');setTimeout(function(){try{var plan=APP.model.buildPlan(APP.state.inputs),quality=APP.analytics.evaluate(plan,APP.state.inputs);APP.state.results={plan:plan,quality:quality};APP.state.inputs.setupComplete=true;APP.state.inputs.assignments=plan.assignments;APP.state.lastRun=new Date().toISOString();APP.log('info',reason,plan.cropRows.length+' crops; '+plan.bedRows.length+' beds; '+quality.warnings+' warnings');C.renderResults();C.syncWorkspace();var saved=APP.storage.save();APP.dom.text(D['save-status'],saved.ok?'Saved locally':'Save unavailable');if(!saved.ok)APP.log('warn','Local save unavailable',saved.error);APP.state.dirty=false;C.message('', '');}catch(err){C.message('error','The plan could not be generated. What to do next: review numeric inputs, then try again. '+err.message);APP.log('error','Generation failed',err.message);C.renderAudit();}},0);
+    C.message('', 'Processing plan in small chunks…');setTimeout(function(){try{APP.model.sunByBed=C.sunMap();var plan=APP.model.buildPlan(APP.state.inputs),quality=APP.analytics.evaluate(plan,APP.state.inputs);APP.state.results={plan:plan,quality:quality};APP.state.inputs.setupComplete=true;APP.state.inputs.assignments=plan.assignments;APP.state.lastRun=new Date().toISOString();APP.log('info',reason,plan.cropRows.length+' crops; '+plan.bedRows.length+' beds; '+quality.warnings+' warnings');C.renderResults();C.syncWorkspace();var saved=APP.storage.save();APP.dom.text(D['save-status'],saved.ok?'Saved locally':'Save unavailable');if(!saved.ok)APP.log('warn','Local save unavailable',saved.error);APP.state.dirty=false;C.message('', '');}catch(err){C.message('error','The plan could not be generated. What to do next: review numeric inputs, then try again. '+err.message);APP.log('error','Generation failed',err.message);C.renderAudit();}},0);
   };
-  C.renderResults=function(){var p=APP.state.results.plan,q=APP.state.results.quality,i=APP.state.inputs;APP.dom.text(D['plan-title'],(i.location.cityLabel||'ZIP '+i.location.zip)+' · '+i.year+' plan');APP.dom.text(D['plan-subtitle'],p.people+' people · '+i.household.targetSharePct+'% target · zone '+i.location.hardinessZone+(i.location.datesOverridden?' · manual frost dates':''));APP.dom.html(D['readiness-ring'],'<strong>'+q.readiness+'%</strong><span>ready</span>');C.renderDashboard();APP.dom.html(D['crop-plan-table'],APP.tables.cropPlan(p));APP.dom.html(D['bed-plan-table'],APP.tables.bedPlan(p,i));APP.dom.html(D['harvest-summary'],APP.views.harvestSummary(p));APP.dom.html(D['harvest-table'],APP.tables.harvests(p));APP.dom.html(D['calendar-table'],APP.tables.calendar(p));APP.dom.html(D['flock-table'],APP.tables.flock(p));APP.dom.html(D['flock-advice'],APP.views.flockAdvice(p.flock));APP.dom.html(D['coop-timeline-table'],APP.tables.coopTimeline(p));APP.dom.html(D['findings-list'],APP.views.findings(q.findings));C.renderGuide();C.renderLayout();C.renderCharts();C.renderAudit();};
+  C.renderResults=function(){var p=APP.state.results.plan,q=APP.state.results.quality,i=APP.state.inputs;APP.dom.text(D['plan-title'],(i.location.cityLabel||'ZIP '+i.location.zip)+' · '+i.year+' plan');APP.dom.text(D['plan-subtitle'],p.people+' people · '+i.household.targetSharePct+'% target · zone '+i.location.hardinessZone+(i.location.datesOverridden?' · manual frost dates':''));APP.dom.html(D['readiness-ring'],'<strong>'+q.readiness+'%</strong><span>ready</span>');C.renderDashboard();APP.dom.html(D['crop-plan-table'],APP.tables.cropPlan(p));APP.dom.html(D['bed-plan-table'],APP.tables.bedPlan(p,i));APP.dom.html(D['harvest-summary'],APP.views.harvestSummary(p));APP.dom.html(D['harvest-table'],APP.tables.harvests(p));APP.dom.html(D['calendar-table'],APP.tables.calendar(p));APP.dom.html(D['flock-table'],APP.tables.flock(p));APP.dom.html(D['flock-advice'],APP.views.flockAdvice(p.flock));APP.dom.html(D['coop-timeline-table'],APP.tables.coopTimeline(p));APP.dom.html(D['findings-list'],APP.views.findings(q.findings));C.renderGuide();C.renderLayout();C.renderCharts();C.renderAudit();if(APP.app)APP.app.render();};
   C.todayIso=function(){return U.isoDate(new Date());};
   C.renderDashboard=function(){
     var r=APP.state.results;if(!r)return;var p=r.plan,q=r.quality,today=C.todayIso(),sun=C.computeSun(),next=APP.views.nextEvent(p,today),beds=APP.state.inputs.beds;
@@ -464,9 +470,9 @@
   };
   C.renderAudit=function(){var p=APP.state.results&&APP.state.results.plan,q=APP.state.results&&APP.state.results.quality;APP.dom.html(D['audit-summary'],APP.views.auditSummary(APP.analytics.auditSummary(p,q)));APP.dom.html(D['audit-log'],APP.views.audit(APP.state.audit));};
   C.cropChange=function(e){var hit=APP.dom.closestData(e,'[data-crop]','crop');if(!hit)return;var ids=APP.state.inputs.selectedCropIds,id=hit.value,index=ids.indexOf(id);if(hit.checked&&index<0)ids.push(id);if(!hit.checked&&index>=0)ids.splice(index,1);APP.dom.text(D['crop-count'],ids.length+' selected');C.scheduleGenerate();};
-  C.addBed=function(){APP.state.inputs.beds.push({id:U.uid('bed'),name:'New Bed',gardenId:APP.state.inputs.activeGardenId,widthFt:4,lengthFt:8,x:0,y:0});C.renderPickers();APP.log('info','Bed added','4 × 8 ft · '+APP.state.inputs.activeGardenId);C.scheduleGenerate();};
-  C.removeBed=function(e){var hit=APP.dom.closestData(e,'[data-remove-bed]','removeBed');if(!hit)return;APP.state.inputs.beds=APP.state.inputs.beds.filter(function(b){return b.id!==hit.value;});Object.keys(APP.state.inputs.assignments).forEach(function(k){if(APP.state.inputs.assignments[k]===hit.value)delete APP.state.inputs.assignments[k];});C.renderPickers();APP.log('warn','Bed removed',hit.value);C.scheduleGenerate();};
-  C.bedEdit=function(e){var info=APP.dom.bedEditInfo(e);if(!info||!info.field)return;var bed=APP.state.inputs.beds.find(function(b){return b.id===info.bedId;});if(bed)bed[info.field]=info.field==='name'||info.field==='gardenId'?info.value:U.num(info.value);C.scheduleGenerate();};
+  C.addBed=function(){APP.state.inputs.beds.push({id:U.uid('bed'),name:'New Bed',gardenId:APP.state.inputs.activeGardenId,widthFt:4,lengthFt:8,x:0,y:0});C.reconcileBeds();C.renderPickers();APP.log('info','Bed added','4 × 8 ft · '+APP.state.inputs.activeGardenId);C.scheduleGenerate();};
+  C.removeBed=function(e){var hit=APP.dom.closestData(e,'[data-remove-bed]','removeBed');if(!hit)return;APP.state.inputs.beds=APP.state.inputs.beds.filter(function(b){return b.id!==hit.value;});Object.keys(APP.state.inputs.assignments).forEach(function(k){if(APP.state.inputs.assignments[k]===hit.value)delete APP.state.inputs.assignments[k];});C.reconcileBeds();C.renderPickers();APP.log('warn','Bed removed',hit.value);C.scheduleGenerate();};
+  C.bedEdit=function(e){var info=APP.dom.bedEditInfo(e);if(!info||!info.field)return;var bed=APP.state.inputs.beds.find(function(b){return b.id===info.bedId;});if(bed)bed[info.field]=info.field==='name'||info.field==='gardenId'?info.value:U.num(info.value);C.reconcileBeds();C.scheduleGenerate();};
   C.cropParamChange=function(e){var hit=APP.dom.closestData(e,'[data-crop-param]','cropParam');if(!hit)return;var parts=hit.value.split('|'),id=parts[0],field=parts[1];APP.state.inputs.cropOverrides[id]=APP.state.inputs.cropOverrides[id]||{};APP.state.inputs.cropOverrides[id][field]=Math.max(.01,U.num(hit.inputValue));APP.log('info','Crop assumption updated',id+' · '+field);C.generate('Crop assumption updated');};
   C.addHarvest=function(){
     var cropId=APP.dom.value(D['harvest-crop']),bedId=APP.dom.value(D['harvest-bed']),date=APP.dom.value(D['harvest-date']),weight=U.num(APP.dom.value(D['harvest-weight'])),plants=Math.floor(U.num(APP.dom.value(D['harvest-plants'])));
@@ -474,6 +480,17 @@
     APP.state.inputs.harvests.push({id:U.uid('harvest'),cropId:cropId,bedId:bedId,date:date,weightLbs:weight,plantCount:plants});APP.dom.value(D['harvest-weight'],'');APP.log('info','Harvest recorded',cropId+' · '+weight+' lb from '+plants+' plant(s)');C.generate('Harvest data recalculated plan');
   };
   C.deleteHarvest=function(e){var id=APP.dom.targetData(e,'[data-delete-harvest]','deleteHarvest');if(!id)return;APP.state.inputs.harvests=APP.state.inputs.harvests.filter(function(log){return log.id!==id;});APP.log('warn','Harvest entry removed',id);C.generate('Harvest data recalculated plan');};
+  // Move the whole plan to another year: save this season for crop rotation, then shift frost dates and any custom planting dates.
+  C.setPlanYear=function(y){
+    var i=APP.state.inputs,old=i.year;y=Math.round(Number(y));if(!y||y===old)return;
+    if(APP.state.results){i.plantings=i.plantings.filter(function(p){return p.year!==old;});APP.state.results.plan.cropRows.forEach(function(r){if(r.bedId)i.plantings.push({id:U.uid('planting'),bedId:r.bedId,cropId:r.cropId,year:old,season:r.coolSeason?'spring':'summer',plantCount:r.plants,sowDate:r.sowDate,harvestDate:r.harvestDate});});}
+    function shift(iso){return U.parseDate(iso)?y+String(iso).slice(4):iso;}
+    var l=i.location,keys=['lastFrost50','lastFrost10','firstFrost50','firstFrost10'];keys.forEach(function(k){l[k]=shift(l[k]);});if(l.autoDates)l.autoDates=keys.map(function(k){return l[k];}).join('|');
+    Object.keys(i.cropOverrides||{}).forEach(function(id){var o=i.cropOverrides[id];if(o&&o.sowDate)o.sowDate=shift(o.sowDate);});
+    i.year=y;if(APP.app){APP.app._monthChosen=false;}
+    APP.log('info','Planning year changed',old+' → '+y+' (season '+old+' saved for rotation)');C.renderInputs();C.generate('Planning year changed to '+y);
+    C.message('','Now planning '+y+'. Your '+old+' bed assignments were saved so crop rotation is checked.');global.setTimeout(function(){C.message('','');},4000);
+  };
   C.recordSeason=function(){if(!APP.state.results)return;if(!global.confirm('Record the current bed assignments for '+APP.state.inputs.year+'? Existing records for that year will be replaced.'))return;var year=APP.state.inputs.year;APP.state.inputs.plantings=APP.state.inputs.plantings.filter(function(p){return p.year!==year;});APP.state.results.plan.cropRows.forEach(function(r){if(r.bedId)APP.state.inputs.plantings.push({id:U.uid('planting'),bedId:r.bedId,cropId:r.cropId,year:year,season:r.coolSeason?'spring':'summer',plantCount:r.plants,sowDate:r.sowDate,harvestDate:r.harvestDate});});APP.log('info','Season recorded',year+' · '+APP.state.inputs.plantings.filter(function(p){return p.year===year;}).length+' plantings');APP.storage.save();C.renderAudit();C.message('','Season '+year+' recorded. Change the planning year to evaluate next season rotation.');};
   C.assignmentChange=function(e){var hit=APP.dom.closestData(e,'[data-assignment]','assignment');if(!hit)return;APP.state.inputs.assignments[hit.value]=hit.inputValue;APP.log('info','Bed assignment changed',hit.value+' → '+(hit.inputValue||'unassigned'));C.generate('Assignment updated');};
   C.exportTable=function(e){if(!APP.state.results)return;var kind=APP.dom.currentData(e,'export'),rows=APP.tables.csvRows(kind,APP.state.results.plan,APP.state.results.quality,APP.state.inputs);APP.dom.download('homestead-'+kind+'-'+APP.state.inputs.year+'.csv','text/csv;charset=utf-8',U.csv(rows));APP.log('info','Table exported',kind);C.renderAudit();};
