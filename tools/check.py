@@ -56,9 +56,11 @@ for i in sorted(ids_list):
 # 4. scripts and the service-worker cache
 scripts = re.findall(r'<script[^>]*src="(js/[^"]+)"', html)
 for s in scripts:
-    if not (root / s).exists():
+    if not (root / s).exists() and not s.endswith('cloud-config.js'):   # optional, git-ignored
         problems.append(f"index.html loads {s} but the file does not exist")
 for f in sorted((root / "js").glob("*.js")):
+    if f.name.startswith('cloud-config'):
+        continue
     rel = f"js/{f.name}"
     if rel not in scripts:
         problems.append(f"{rel} exists but index.html does not load it")

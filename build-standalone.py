@@ -22,6 +22,7 @@ def inline(match):
     src = (root / match.group(1)).read_text(encoding="utf-8").replace("</script", "<\\/script")
     return "<script>\n" + src + "\n</script>"
 
+html = re.sub(r'\s*<script src="js/cloud-config.js"></script>(<!--.*?-->)?', '', html)  # never inline project config
 html = re.sub(r'<script src="(js/[^"]+)"></script>', inline, html)
 
 # Manifest/icon links don't work from a lone file; remove the manifest link.

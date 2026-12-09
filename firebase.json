@@ -1,0 +1,8 @@
+{
+  "hosting": {
+    "site": "homestead-licona",
+    "public": ".",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "tools/**", "docs/**", "*.py", "*.md", "**/*.example", "**/*.example.js", ".firebaserc.example", "homestead-planner-standalone.html"],
+    "headers": [{ "source": "**/*.@(js|css|html)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
+  }
+}

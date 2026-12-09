@@ -789,6 +789,12 @@ body.touring { overflow-x: hidden; }
 .panel.collapsed > .panel-heading, .input-card.collapsed > .card-heading { margin-bottom: 0; }
 details[data-fold] > summary { cursor: pointer; }
 
+/* ---------- Cloud sync ---------- */
+#cloud-row { display: flex; align-items: center; gap: 12px; } #cloud-row > span:nth-child(2) { flex: 1; min-width: 0; } #cloud-row small { overflow-wrap: anywhere; }
+#cloud-row .button { flex: none; padding: 9px 14px; font-size: 13px; }
+.cloud-banner { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 2000; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 99px; background: var(--text); color: var(--bg); font-size: 13.5px; font-weight: 650; box-shadow: 0 10px 28px rgba(0,0,0,.35); max-width: calc(100% - 24px); }
+.cloud-banner button { border: 0; border-radius: 99px; padding: 6px 12px; font: inherit; font-weight: 800; cursor: pointer; background: var(--green); color: #fff; } .cloud-banner .cb-skip { background: transparent; color: inherit; padding: 6px 8px; }
+
 </style>
 </head>
 <body>
@@ -1461,6 +1467,7 @@ details[data-fold] > summary { cursor: pointer; }
         <button type="button" class="more-row" data-fold-all="collapse"><span class="mi">🗂️</span><span><strong>Collapse all sections</strong><small>Fold every panel on this page to its title</small></span></button>
         <button type="button" class="more-row" data-fold-all="expand"><span class="mi">📂</span><span><strong>Expand all sections</strong><small>Open every panel on this page</small></span></button>
         <button type="button" class="more-row" data-more-tab="setup"><span class="mi">⚙️</span><span><strong>Plan setup</strong><small>Location, household, land, crops, beds and hens</small></span></button>
+        <div class="more-row static" id="cloud-row"><span class="mi">☁️</span><span><strong>Cloud sync</strong><small id="cloud-status">Not signed in</small></span><button type="button" class="button secondary" id="btn-cloud"><span id="btn-cloud-label">Sign in with Google</span></button></div>
         <button type="button" class="more-row" id="btn-guided-setup"><span class="mi">🧭</span><span><strong>Guided setup</strong><small>Walk through your answers again</small></span></button>
         <button type="button" class="more-row" data-more-tab="activity"><span class="mi">🧾</span><span><strong>Activity log</strong><small>Plan runs, warnings, imports and exports</small></span></button>
         <button type="button" class="more-row" id="btn-export-plan"><span class="mi">⬇️</span><span><strong>Export plan</strong><small>Save a JSON backup of your plan</small></span></button>
@@ -3815,6 +3822,107 @@ details[data-fold] > summary { cursor: pointer; }
   <script>
 (function (APP, global) {
   'use strict';
+  /* Optional cloud sync through Firebase (Google sign-in + Firestore).
+     - Does nothing unless js/cloud-config.js exists and sets window.HOMESTEAD_FIREBASE (that file is git-ignored; see cloud-config.example.js).
+     - The Firebase SDK is loaded only when a config is present, so the app stays fully offline-capable and fast without it.
+     - Your plan is stored as ONE document: gardens/{uid} = { payload (JSON string), teach (JSON string), updatedAt, device }.
+       Strings are used because Firestore does not allow nested arrays, which the plan contains.
+     - localStorage stays the working copy. Cloud is a mirror that is pushed (debounced) after every save and pulled on sign-in.
+     - Nothing is ever overwritten silently: if both sides changed, you are asked which to keep. */
+  var K = APP.cloud = { ready: false, user: null, status: 'off' }, doc = global.document;
+  var SDK = '10.12.2', SDK_FILES = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'];
+  var META = 'homestead-cloud-meta', TEACH = 'homestead-tree-teach', fb = null, db = null, timer = null, unsub = null, meta;
+
+  function loadMeta() { try { meta = JSON.parse(global.localStorage.getItem(META) || '{}') || {}; } catch (e) { meta = {}; } if (!meta.device) { meta.device = 'd' + Math.random().toString(36).slice(2, 10); saveMeta(); } }
+  function saveMeta() { try { global.localStorage.setItem(META, JSON.stringify(meta)); } catch (e) { /* storage unavailable */ } }
+  function el(id) { return doc.getElementById(id); }
+  function setStatus(s, text) { K.status = s; var n = el('cloud-status'); if (n) n.textContent = text || ''; var b = el('btn-cloud-label'); if (b) b.textContent = K.user ? 'Sign out' : 'Sign in with Google'; }
+  function hasLocalPlan() { return !!(APP.state.inputs && APP.state.inputs.setupComplete); }
+  function packLocal() { return { payload: JSON.stringify({ schemaVersion: APP.config.schemaVersion, inputs: APP.state.inputs }), teach: global.localStorage.getItem(TEACH) || '' }; }
+  function ref() { return db.collection('gardens').doc(K.user.uid); }
+
+  function loadSdk(cb) {
+    if (global.firebase && global.firebase.firestore) { cb(); return; }
+    var i = 0; (function next() { if (i >= SDK_FILES.length) { cb(); return; } var s = doc.createElement('script'); s.src = 'https://www.gstatic.com/firebasejs/' + SDK + '/' + SDK_FILES[i++]; s.onload = next; s.onerror = function () { setStatus('error', 'Could not load Firebase (offline?)'); }; doc.head.appendChild(s); }());
+  }
+
+  // Replace the local copy with the cloud copy, then reload so the whole app starts from it.
+  function applyCloud(d) {
+    try {
+      var parsed = JSON.parse(d.payload); if (parsed.schemaVersion !== APP.config.schemaVersion) { setStatus('error', 'Cloud copy is from a different app version'); return; }
+      global.localStorage.setItem(APP.config.storageKey, d.payload); if (d.teach) global.localStorage.setItem(TEACH, d.teach);
+      meta.lastSync = d.updatedAt; meta.localAt = d.updatedAt; saveMeta(); setStatus('ok', 'Loading your cloud plan…'); global.location.reload();
+    } catch (e) { setStatus('error', 'Cloud copy could not be read'); }
+  }
+  function push() {
+    if (!K.user || !db) return; var p = packLocal(), now = Date.now();
+    if (p.payload.length > 900000) { setStatus('error', 'Plan is too large to sync (over ~900 KB)'); return; }
+    setStatus('sync', 'Saving to cloud…');
+    ref().set({ payload: p.payload, teach: p.teach, updatedAt: now, device: meta.device }).then(function () { meta.lastSync = now; meta.localAt = now; saveMeta(); setStatus('ok', 'Synced · ' + new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); })
+      .catch(function (e) { setStatus('error', e && e.code === 'permission-denied' ? 'This Google account is not allowed (check Firestore rules)' : 'Could not save to cloud'); });
+  }
+  K.schedule = function () { meta.localAt = Date.now(); saveMeta(); if (!K.user || !K.ready) return; global.clearTimeout(timer); timer = global.setTimeout(push, 2500); };
+
+  function firstSync() {
+    setStatus('sync', 'Checking cloud…');
+    ref().get().then(function (snap) {
+      if (!snap.exists) { if (hasLocalPlan()) push(); else setStatus('ok', 'Signed in · nothing saved yet'); return; }
+      var d = snap.data(), localChanged = (meta.localAt || 0) > (meta.lastSync || 0), cloudChanged = d.updatedAt > (meta.lastSync || 0);
+      if (!hasLocalPlan()) { applyCloud(d); return; }
+      if (cloudChanged && !localChanged) { applyCloud(d); return; }
+      if (!cloudChanged && localChanged) { push(); return; }
+      if (!cloudChanged && !localChanged) { setStatus('ok', 'Synced'); return; }
+      var cloudDate = new Date(d.updatedAt).toLocaleString();
+      if (global.confirm('This device and the cloud both have a plan.\n\nOK = use the CLOUD copy (saved ' + cloudDate + ') and replace this device.\nCancel = keep THIS device and replace the cloud copy.')) applyCloud(d); else push();
+    }).catch(function (e) { setStatus('error', e && e.code === 'permission-denied' ? 'This Google account is not allowed (check Firestore rules)' : 'Could not reach the cloud'); });
+    // Live: if another device saves, offer to load it.
+    if (unsub) unsub();
+    unsub = ref().onSnapshot(function (snap) {
+      if (!snap.exists || snap.metadata.hasPendingWrites) return; var d = snap.data();
+      if (d.device !== meta.device && d.updatedAt > (meta.lastSync || 0) && K.ready) showBanner(d);
+    }, function () { /* offline or denied: the explicit status above covers it */ });
+  }
+  function showBanner(d) {
+    var b = el('cloud-banner'); if (!b) { b = doc.createElement('div'); b.id = 'cloud-banner'; b.className = 'cloud-banner'; b.setAttribute('role', 'status'); doc.body.appendChild(b); }
+    b.innerHTML = '<span>Newer plan saved on another device.</span><button type="button" class="cb-load">Load it</button><button type="button" class="cb-skip" aria-label="Dismiss">✕</button>';
+    b.querySelector('.cb-load').onclick = function () { if (global.confirm('Replace this device with the newer cloud copy? Unsynced changes here will be lost.')) applyCloud(d); };
+    b.querySelector('.cb-skip').onclick = function () { b.remove(); };
+  }
+
+  K.signIn = function () {
+    if (!K.ready) { setStatus('error', 'Cloud sync is not set up (missing js/cloud-config.js)'); return; }
+    var p = new fb.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    fb.auth().signInWithRedirect(p).catch(function () { setStatus('error', 'Sign-in failed'); });
+  };
+  K.signOut = function () { if (unsub) { unsub(); unsub = null; } fb.auth().signOut(); };
+  K.toggle = function () { if (K.user) { if (global.confirm('Sign out? Your plan stays on this device and in the cloud.')) K.signOut(); } else K.signIn(); };
+
+  K.init = function () {
+    loadMeta();
+    var cfg = global.HOMESTEAD_FIREBASE, row = el('cloud-row');
+    if (!cfg || !cfg.apiKey) { if (row) row.hidden = true; return; }       // not configured: feature stays invisible
+    // Save hook: every existing save path calls APP.storage.save, so wrap it once.
+    var orig = APP.storage.save; APP.storage.save = function () { var r = orig.apply(this, arguments); K.schedule(); return r; };
+    doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#btn-cloud')) K.toggle(); });
+    setStatus('off', 'Not signed in');
+    loadSdk(function () {
+      fb = global.firebase; var host = global.location.hostname, own = /\.(web\.app|firebaseapp\.com)$/.test(host);
+      // Sign in through the site's own address when hosted on Firebase (needed for iPhone home-screen apps); otherwise use the default handler.
+      fb.initializeApp(Object.assign({}, cfg, own ? { authDomain: global.location.host } : {}));
+      db = fb.firestore(); try { fb.firestore().enablePersistence({ synchronizeTabs: true }).catch(function () { /* unsupported: fine */ }); } catch (e) { /* ignore */ }
+      fb.auth().getRedirectResult().catch(function (e) { setStatus('error', e && e.code === 'auth/unauthorized-domain' ? 'This address is not authorised for sign-in yet' : 'Sign-in did not complete'); });
+      fb.auth().onAuthStateChanged(function (u) {
+        K.user = u || null; K.ready = true;
+        if (u) { setStatus('sync', 'Signed in as ' + (u.email || 'you')); firstSync(); } else { setStatus('off', 'Not signed in'); }
+      });
+    });
+  };
+}(window.APP, window));
+
+</script>
+  <script>
+(function (APP, global) {
+  'use strict';
   APP.storage={};
   APP.storage.save=function(){try{global.localStorage.setItem(APP.config.storageKey,JSON.stringify({schemaVersion:APP.config.schemaVersion,inputs:APP.state.inputs}));return {ok:true};}catch(err){return {ok:false,error:err.message};}};
   APP.storage.load=function(){try{var raw=global.localStorage.getItem(APP.config.storageKey);if(!raw)return {ok:false,missing:true};var parsed=JSON.parse(raw);if(parsed.schemaVersion!==APP.config.schemaVersion)return {ok:false,error:'Saved plan uses a different schema version.'};return {ok:true,value:parsed.inputs};}catch(err){return {ok:false,error:err.message};}};
@@ -3831,7 +3939,7 @@ details[data-fold] > summary { cursor: pointer; }
     var catalog=APP.model.validateCatalog(APP.data.crops);
     APP.log(catalog.ok?'info':'error','Crop catalog self-check',catalog.rowCount+' rows; '+catalog.issues.length+' issues');
     var saved=APP.storage.load();if(saved.ok){APP.state.inputs=saved.value;APP.log('info','Loaded local plan','Browser storage');}else if(saved.error){APP.log('warn','Local plan not loaded',saved.error);}
-    C.normalizeInputs();C.reconcileBeds();C.renderInputs();C.bind();C.activateTab(APP.state.ui.activeTab);if(APP.state.inputs.setupComplete)C.generate('Initial plan');C.startExperience(saved.ok&&!!APP.state.inputs.setupComplete);APP.app.init();APP.help.init();APP.collapse.init();
+    C.normalizeInputs();C.reconcileBeds();C.renderInputs();C.bind();C.activateTab(APP.state.ui.activeTab);if(APP.state.inputs.setupComplete)C.generate('Initial plan');C.startExperience(saved.ok&&!!APP.state.inputs.setupComplete);APP.app.init();APP.help.init();APP.collapse.init();APP.cloud.init();
   };
   C.normalizeInputs=function(){var i=APP.state.inputs,f=i.flock=i.flock||{};i.location=i.location||{};i.location.address=i.location.address||'';if(i.setupComplete===undefined)i.setupComplete=!!(i.beds&&i.beds.length||i.selectedCropIds&&i.selectedCropIds.length);i.assignments=i.assignments||{};i.cropOverrides=i.cropOverrides||{};i.plantings=i.plantings||[];i.harvests=i.harvests||[];i.plantNotes=i.plantNotes||{};i.taskStatus=i.taskStatus||{};i.soilPhByBed=i.soilPhByBed||{};i.gardens=i.gardens&&i.gardens.length?i.gardens:[{id:'garden-main',name:'Main Garden',type:'raised-beds'}];i.activeGardenId=i.activeGardenId||i.gardens[0].id;i.beds=i.beds||[];i.beds.forEach(function(bed){bed.gardenId=bed.gardenId||i.gardens[0].id;});i.selectedCropIds=i.selectedCropIds||[];i.year=U.num(i.year,APP.config.defaultYear);f.enabled=f.enabled!==false;f.acquisitionType=f.acquisitionType||'hens';f.currentBirds=f.currentBirds===undefined?Math.ceil(U.num(f.eggsPerWeekWanted,24)/Math.max(.1,U.num(f.eggsPerHenPerWeek,4.5))):f.currentBirds;f.currentAgeWeeks=f.currentAgeWeeks===undefined?(f.acquisitionType==='chicks'?1:f.acquisitionType==='pullets'?16:30):f.currentAgeWeeks;f.gardenIntegration=!!f.gardenIntegration;f.gardenVisitDays=Math.max(1,U.num(f.gardenVisitDays,14));f.manureRestDays=Math.max(90,U.num(f.manureRestDays,120));i.layout=i.layout||APP.layout.defaultState();i.layout.objects=i.layout.objects||[];i.layout.objects.forEach(function(object){if(object.type==='garden-bed'&&object.sunHours===undefined)object.sunHours=6;});i.layout.widthFt=Math.max(20,U.num(i.layout.widthFt,120));i.layout.lengthFt=Math.max(20,U.num(i.layout.lengthFt,80));APP.state.ui.activeTab=APP.state.ui.activeTab||'setup';APP.state.ui.selectedLayoutId=APP.state.ui.selectedLayoutId||((i.layout.objects[0]||{}).id||'');APP.state.ui.liveRecommendations=APP.state.ui.liveRecommendations||[];};
   C.renderInputs=function(){var i=APP.state.inputs,l=i.location,h=i.household,land=i.land,f=i.flock;

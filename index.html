@@ -688,6 +688,7 @@
         <button type="button" class="more-row" data-fold-all="collapse"><span class="mi">🗂️</span><span><strong>Collapse all sections</strong><small>Fold every panel on this page to its title</small></span></button>
         <button type="button" class="more-row" data-fold-all="expand"><span class="mi">📂</span><span><strong>Expand all sections</strong><small>Open every panel on this page</small></span></button>
         <button type="button" class="more-row" data-more-tab="setup"><span class="mi">⚙️</span><span><strong>Plan setup</strong><small>Location, household, land, crops, beds and hens</small></span></button>
+        <div class="more-row static" id="cloud-row"><span class="mi">☁️</span><span><strong>Cloud sync</strong><small id="cloud-status">Not signed in</small></span><button type="button" class="button secondary" id="btn-cloud"><span id="btn-cloud-label">Sign in with Google</span></button></div>
         <button type="button" class="more-row" id="btn-guided-setup"><span class="mi">🧭</span><span><strong>Guided setup</strong><small>Walk through your answers again</small></span></button>
         <button type="button" class="more-row" data-more-tab="activity"><span class="mi">🧾</span><span><strong>Activity log</strong><small>Plan runs, warnings, imports and exports</small></span></button>
         <button type="button" class="more-row" id="btn-export-plan"><span class="mi">⬇️</span><span><strong>Export plan</strong><small>Save a JSON backup of your plan</small></span></button>
@@ -719,6 +720,8 @@
   <script src="js/09-app.js"></script>
   <script src="js/09-help.js"></script>
   <script src="js/09-collapse.js"></script>
+  <script src="js/cloud-config.js"></script><!-- optional, git-ignored: see js/cloud-config.example.js -->
+  <script src="js/10-cloud.js"></script>
   <script src="js/10-storage.js"></script>
   <script src="js/99-controller.js"></script>
 
