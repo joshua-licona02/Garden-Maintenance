@@ -38,11 +38,43 @@
       meta.lastSync = d.updatedAt; meta.localAt = d.updatedAt; meta.hash = hash(d.payload); saveMeta(); setStatus('ok', 'Loading the newest plan…'); global.location.reload();
     } catch (e) { applying = false; setStatus('error', 'Cloud copy could not be read'); }
   }
+
+  // ---- Widget summary: a tiny public document that the iPhone widget reads (no sign-in possible there). ----
+  // It holds ONLY task titles, categories, dates, crop names and the two average frost dates. No address, zip, notes, weights or household data.
+  // It lives at widgets/{randomId}; the id is the secret, kept in gardens/{uid}/meta/widget. Rules allow get but not list.
+  var widgetId = null, lastWidgetJson = '', widgetTry = 0;
+  function randomId() { var a = new Uint8Array(24), s = '', i; global.crypto.getRandomValues(a); for (i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2); return s; }
+  function ensureWidgetId() {
+    if (widgetId) return Promise.resolve(widgetId);
+    var r = ref().collection('meta').doc('widget');
+    return r.get().then(function (snap) {
+      if (snap.exists && snap.data().id) { widgetId = snap.data().id; return widgetId; }
+      var id = randomId(); return r.set({ id: id }).then(function () { widgetId = id; return id; });
+    });
+  }
+  function widgetSummary() {
+    var S = APP.season, G = APP.growGuide, res = APP.state.results, inp = APP.state.inputs; if (!S || !G || !res || !res.plan || !inp.setupComplete) return null;
+    var L = inp.location, today = APP.utils.isoDate(new Date()), road = S.roadmap(res.plan, inp), tasks = G.tasks(res.plan, inp);
+    var open = tasks.filter(function (t) { return !t.done; }).slice(0, 40).filter(function (t) { return t.date >= APP.utils.addDays(today, -30); }).slice(0, 14).map(function (t) { return { n: t.title, c: t.category, d: t.date }; });
+    var gantt = [], seen = {};
+    road.tasks.forEach(function (t) { if (t.fall) return; var key = t.kind === 'prep' ? t.id : (t.cropId || t.id), row = seen[key];
+      if (!row) { row = seen[key] = { n: t.kind === 'prep' ? t.title : ((S.cropById(t.cropId) || {}).name || t.cropId), g: t.kind === 'prep' ? 0 : 1, b: [] }; gantt.push(row); }
+      row.b.push({ k: t.kind, f: t.from, t: t.to }); });
+    return { y: inp.year, lf: L.lastFrost50 || '', ff: L.firstFrost50 || '', t: open, g: gantt.slice(0, 16), done: tasks.filter(function (t) { return t.done; }).length, all: tasks.length };
+  }
+  function publishWidget() {
+    if (!K.user || !db) return; var sum; try { sum = widgetSummary(); } catch (e) { return; }
+    if (!sum) { if (widgetTry++ < 5) global.setTimeout(publishWidget, 3000); return; }
+    var json = JSON.stringify(sum); if (json === lastWidgetJson) return;
+    ensureWidgetId().then(function (id) { return db.collection('widgets').doc(id).set({ json: json, updatedAt: Date.now() }); })
+      .then(function () { lastWidgetJson = json; K.widgetId = widgetId; var n = el('widget-id'); if (n) n.textContent = widgetId; }).catch(function () { /* widget feed is optional */ });
+  }
+  K.publishWidget = publishWidget;
   function push() {
     if (!K.user || !db) return; var p = packLocal(), now = Date.now();
     if (p.payload.length > 900000) { setStatus('error', 'Plan is too large to sync (over ~900 KB)'); return; }
     setStatus('sync', 'Saving to cloud…');
-    ref().set({ payload: p.payload, teach: p.teach, updatedAt: now, device: meta.device }).then(function () { meta.lastSync = now; meta.hash = hash(p.payload); saveMeta(); setStatus('ok', 'Synced · ' + new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); })
+    ref().set({ payload: p.payload, teach: p.teach, updatedAt: now, device: meta.device }).then(function () { meta.lastSync = now; meta.hash = hash(p.payload); saveMeta(); setStatus('ok', 'Synced · ' + new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); publishWidget(); })
       .catch(function (e) { setStatus('error', errText(e, 'Could not save to cloud')); });
   }
   // Called after every local save. Only a real content change counts as an edit.
@@ -56,7 +88,7 @@
   function reconcile(d) {
     if (!d) { if (hasLocalPlan()) push(); else setStatus('ok', 'Signed in · nothing saved yet'); return; }
     var local = packLocal(), lh = hash(local.payload), ch = hash(d.payload);
-    if (lh === ch) { meta.hash = ch; meta.lastSync = d.updatedAt; saveMeta(); setStatus('ok', 'Synced'); return; }
+    if (lh === ch) { meta.hash = ch; meta.lastSync = d.updatedAt; saveMeta(); setStatus('ok', 'Synced'); widgetTry = 0; global.setTimeout(publishWidget, 1500); return; }
     if (!hasLocalPlan()) { applyCloud(d); return; }
     var localChanged = lh !== meta.hash, cloudChanged = ch !== meta.hash;
     if (cloudChanged && !localChanged) { applyCloud(d); return; }
